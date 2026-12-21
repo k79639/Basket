@@ -1,0 +1,28 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Basket", "Basket\Basket.csproj", "{2FDEC3F9-54EB-476D-B142-79D666F76510}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Basket.Core", "Basket.Core\Basket.Core.csproj", "{FEA19312-8D63-4D7E-92DC-8CCB48B4CDF0}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Basket.Core.Test", "Basket.Core.Test\Basket.Core.Test.csproj", "{B67690ED-6F17-4342-B2BB-23956ED16BA7}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{2FDEC3F9-54EB-476D-B142-79D666F76510}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2FDEC3F9-54EB-476D-B142-79D666F76510}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2FDEC3F9-54EB-476D-B142-79D666F76510}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2FDEC3F9-54EB-476D-B142-79D666F76510}.Release|Any CPU.Build.0 = Release|Any CPU
+		{FEA19312-8D63-4D7E-92DC-8CCB48B4CDF0}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{FEA19312-8D63-4D7E-92DC-8CCB48B4CDF0}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{FEA19312-8D63-4D7E-92DC-8CCB48B4CDF0}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{FEA19312-8D63-4D7E-92DC-8CCB48B4CDF0}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B67690ED-6F17-4342-B2BB-23956ED16BA7}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B67690ED-6F17-4342-B2BB-23956ED16BA7}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B67690ED-6F17-4342-B2BB-23956ED16BA7}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B67690ED-6F17-4342-B2BB-23956ED16BA7}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal
