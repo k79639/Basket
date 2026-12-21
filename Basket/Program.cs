@@ -34,6 +34,21 @@ else
 }
 
 app.UseHttpsRedirection();
+
+app.Use(async (context, next) =>
+{
+    var path = context.Request.Path.Value?.TrimEnd('/');
+    if (string.Equals(path, "/Identity/Account/Register", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(path, "/Identity/Account/RegisterConfirmation", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(path, "/Identity/Account/ResendEmailConfirmation", StringComparison.OrdinalIgnoreCase))
+    {
+        context.Response.StatusCode = StatusCodes.Status404NotFound;
+        return;
+    }
+
+    await next();
+});
+
 app.UseRouting();
 
 app.UseAuthorization();
