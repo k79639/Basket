@@ -6,3 +6,5 @@ riderModule.iml
 .DS_Store
 .idea/
 *.db
+.vercel
+.env*
