@@ -1,0 +1,46 @@
+# Basket: project notes
+
+## What it is
+A web app for people in a shared house to split grocery bills and share a grocery list. One house is one group. Users never see the word "group". The admin adds houses in the database.
+
+## Stack and hosting
+- ASP.NET Core MVC on .NET 10 with ASP.NET Core Identity (one app, no separate API).
+- Projects: Basket (web), Basket.Core (money math, no web code), Basket.Core.Test (xUnit).
+- Database: PostgreSQL on Supabase, used only as a database through EF Core and Npgsql. Data API is off.
+- Hosting: Vercel, as a container built from the Dockerfile in the repo root. Production settings are environment variables (PORT, ConnectionStrings__DefaultConnection, Admin__Email, Admin__Password). Locally they are user secrets.
+- Receipt scanner (later): Gemini 3.8 Flash through a plain HttpClient. The key stays on the server.
+- UI: Bootstrap 5 plus our own theme file. Design reference files from Google Stitch are in design/stitch/. They are for looking at only. Do not use Tailwind or any CDN script.
+
+## Rules for the money
+- Money is integer cents everywhere. No float or double.
+- All money math is in Basket.Core with unit tests.
+- HST is 13 percent by default and is stored per group. Each bill saves the percent it used, so old bills never change.
+- HST applies only to items with the H mark. On a bill, the tax total comes from the receipt tax line when known. Otherwise it is the percent of the H items total. The tax is shared over the H items in proportion to their prices (TaxCalculator.AllocateBillTax).
+- An item can be split by units. Units = quantity x units per pack (for example 2 big milk bags with 3 small bags each = 6 units). Each person gets some units. Item cents and tax cents are shared in proportion to units (ItemSplitter).
+- Leftover cents go to the first people in the list. The payer is first.
+- A person can add an extra unit for the next bill. It is a pending adjustment: that person pays it on the next bill and the others share it as a credit.
+- Only the payer can edit a bill. After the payer finalizes it, it is locked. Later fixes are adjustments.
+- At the start of each bill the payer ticks who is part of it. "Everyone" means those people.
+- Settle up only marks bills as paid. It does not move money. The payer marks a payment as received.
+- Regular users see 3 months of history. The admin sees 12 months.
+
+## Users and access
+- Public registration is closed. Later, people sign up with an invite code made by the admin, and the code puts them in a house.
+- The admin has no house. Only the admin sees the Admin tab and the admin pages.
+- Every query for house data must be filtered by the user's group id.
+
+## Database tables
+Identity tables, Groups, DataProtectionKeys, Bills, BillMembers, BillItems, ItemShares. After every migration the owner runs the row level security SQL in Supabase.
+
+## Working rules
+- Small steps. One screen or one feature per task.
+- The owner commits to git. The AI never commits.
+- Migrations are created by the AI and applied by the owner.
+
+## Status
+Done:
+- Project created, Supabase connection, Groups and ApplicationUser, admin seeder, registration closed, data protection keys in the database, Docker and Vercel deploy working.
+- Money math in Basket.Core: MoneySplitter, TaxCalculator, ItemSplitter (with tests).
+- Bill tables (Bills, BillMembers, BillItems, ItemShares).
+Next:
+- Theme and Login screen, then Home shell with Money and List tabs.

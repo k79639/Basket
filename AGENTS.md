@@ -13,3 +13,4 @@
 - Work in small steps. Only do what I ask in each prompt. Do not add extra features.
 - Do not run git commit. I will commit myself.
 - After each task, tell me which files you changed and how to run and test it.
+- Before each task read docs/PROJECT.md. After each task update the Status section of docs/PROJECT.md with only what you really changed. Never write secrets or passwords in any file.
