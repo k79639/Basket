@@ -1,8 +1,15 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@{
+    ViewData["Title"] = "Money";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<partial name="_HomeTabs" />
+
+<section class="app-card p-4 d-flex align-items-start gap-3" aria-label="No bills yet">
+    <div class="app-empty-icon">
+        <span class="material-symbols-outlined" aria-hidden="true" style="font-size: 22px;">storefront</span>
+    </div>
+    <div class="d-flex flex-column gap-1">
+        <h1 class="app-card-title">No bills yet</h1>
+        <p class="app-body mb-0">When someone scans a receipt, the bill will show up here.</p>
+    </div>
+</section>

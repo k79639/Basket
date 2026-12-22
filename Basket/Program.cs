@@ -35,6 +35,12 @@ builder.Services.AddDataProtection()
 builder.Services.AddDefaultIdentity<ApplicationUser>(options => options.SignIn.RequireConfirmedAccount = true)
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<ApplicationDbContext>();
+builder.Services.AddAuthorization(options =>
+{
+    options.FallbackPolicy = new AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build();
+});
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
@@ -78,13 +84,13 @@ app.UseRouting();
 
 app.UseAuthorization();
 
-app.MapStaticAssets();
+app.MapStaticAssets().AllowAnonymous();
 
 app.MapGet("/health", async (ApplicationDbContext db) =>
 {
     var canConnect = await db.Database.CanConnectAsync();
     return canConnect ? Results.Ok("OK") : Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
-});
+}).AllowAnonymous();
 
 app.MapControllerRoute(
         name: "default",

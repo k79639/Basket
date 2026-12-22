@@ -25,6 +25,7 @@ A web app for people in a shared house to split grocery bills and share a grocer
 - Regular users see 3 months of history. The admin sees 12 months.
 
 ## Users and access
+- Every page requires login by default. Only the login page, the error page and /health are public. Admin pages also need the Admin role.
 - Public registration is closed. Later, people sign up with an invite code made by the admin, and the code puts them in a house.
 - The admin has no house. Only the admin sees the Admin tab and the admin pages.
 - Every query for house data must be filtered by the user's group id.
@@ -45,5 +46,7 @@ Done:
 - Bill tables (Bills, BillMembers, BillItems, ItemShares).
 - Theme (`wwwroot/css/theme.css`) and custom Login screen (`/Identity/Account/Login`) using Bootstrap 5, app-name config, light/dark theme toggle, and local auth layout.
 - Theme fixes: toggle respects system-dark default when no saved theme; `color-scheme` set for light/dark; shared `_ThemeHead.cshtml` partial for theme script/fonts.
+- Auth default locked down: fallback policy requires authenticated user; login/error/health/static assets remain public.
+- Logged-in app shell (mobile-first header/bottom nav with safe-area padding, Admin nav only for Admin role), Money/List tabs, and placeholder Home/SettleUp/Admin pages.
 Next:
-- Home shell with Money and List tabs.
+- Real Money page content (balances/latest bill/history) and real List page.
