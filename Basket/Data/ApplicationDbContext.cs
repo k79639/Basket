@@ -10,6 +10,10 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 {
     public DbSet<Group> Groups => Set<Group>();
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
+    public DbSet<Bill> Bills => Set<Bill>();
+    public DbSet<BillMember> BillMembers => Set<BillMember>();
+    public DbSet<BillItem> BillItems => Set<BillItem>();
+    public DbSet<ItemShare> ItemShares => Set<ItemShare>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -20,6 +24,62 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             entity.Property(g => g.Name).IsRequired().HasMaxLength(100);
             entity.HasIndex(g => g.Name).IsUnique();
             entity.Property(g => g.HstPercent).HasDefaultValue(13m);
+        });
+
+        builder.Entity<Bill>(entity =>
+        {
+            entity.Property(b => b.PayerUserId).IsRequired();
+            entity.Property(b => b.StoreName).HasMaxLength(100);
+            entity.Property(b => b.Status).HasDefaultValue(BillStatus.Draft);
+            entity.Property(b => b.HstPercent).HasColumnType("numeric");
+            entity.HasIndex(b => new { b.GroupId, b.PurchasedOn });
+            entity.HasOne(b => b.Group)
+                .WithMany()
+                .HasForeignKey(b => b.GroupId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(b => b.PayerUser)
+                .WithMany()
+                .HasForeignKey(b => b.PayerUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<BillMember>(entity =>
+        {
+            entity.HasKey(bm => new { bm.BillId, bm.UserId });
+            entity.HasOne(bm => bm.Bill)
+                .WithMany(b => b.Members)
+                .HasForeignKey(bm => bm.BillId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(bm => bm.User)
+                .WithMany()
+                .HasForeignKey(bm => bm.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<BillItem>(entity =>
+        {
+            entity.Property(i => i.Name).IsRequired().HasMaxLength(200);
+            entity.Property(i => i.RawName).HasMaxLength(200);
+            entity.Property(i => i.Quantity).HasDefaultValue(1);
+            entity.Property(i => i.UnitsPerPack).HasDefaultValue(1);
+            entity.HasIndex(i => new { i.BillId, i.Position });
+            entity.HasOne(i => i.Bill)
+                .WithMany(b => b.Items)
+                .HasForeignKey(i => i.BillId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<ItemShare>(entity =>
+        {
+            entity.HasKey(s => new { s.BillItemId, s.UserId });
+            entity.HasOne(s => s.BillItem)
+                .WithMany(i => i.Shares)
+                .HasForeignKey(s => s.BillItemId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(s => s.User)
+                .WithMany()
+                .HasForeignKey(s => s.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
     }
 }
