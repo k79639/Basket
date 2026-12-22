@@ -29,6 +29,7 @@ A web app for people in a shared house to split grocery bills and share a grocer
 - Public registration is closed. Later, people sign up with an invite code made by the admin, and the code puts them in a house.
 - The admin has no house. Only the admin sees the Admin tab and the admin pages.
 - Every query for house data must be filtered by the user's group id.
+- A test user can be created in Development only, from the TestUser:Email and TestUser:Password secrets. Delete it before real use.
 
 ## Database tables
 Identity tables, Groups, DataProtectionKeys, Bills, BillMembers, BillItems, ItemShares. After every migration the owner runs the row level security SQL in Supabase.
@@ -48,5 +49,6 @@ Done:
 - Theme fixes: toggle respects system-dark default when no saved theme; `color-scheme` set for light/dark; shared `_ThemeHead.cshtml` partial for theme script/fonts.
 - Auth default locked down: fallback policy requires authenticated user; login/error/health/static assets remain public.
 - Logged-in app shell (mobile-first header/bottom nav with safe-area padding, Admin nav only for Admin role), Money/List tabs, and placeholder Home/SettleUp/Admin pages.
+- Admin seeder can also create a normal confirmed test user in Development only (from TestUser secrets; no role/GroupId; logs error codes only on failure).
 Next:
 - Real Money page content (balances/latest bill/history) and real List page.

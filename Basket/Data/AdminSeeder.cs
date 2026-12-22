@@ -11,8 +11,19 @@ public static class AdminSeeder
         var configuration = scope.ServiceProvider.GetRequiredService<IConfiguration>();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
+        var environment = scope.ServiceProvider.GetRequiredService<IHostEnvironment>();
         var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("AdminSeeder");
 
+        await SeedAdminAsync(configuration, userManager, roleManager, logger);
+        await SeedTestUserAsync(configuration, userManager, environment, logger);
+    }
+
+    private static async Task SeedAdminAsync(
+        IConfiguration configuration,
+        UserManager<ApplicationUser> userManager,
+        RoleManager<IdentityRole> roleManager,
+        ILogger logger)
+    {
         var email = configuration["Admin:Email"];
         var password = configuration["Admin:Password"];
 
@@ -49,6 +60,46 @@ public static class AdminSeeder
         else
         {
             logger.LogWarning("Admin seeding failed: could not create the admin user.");
+        }
+    }
+
+    private static async Task SeedTestUserAsync(
+        IConfiguration configuration,
+        UserManager<ApplicationUser> userManager,
+        IHostEnvironment environment,
+        ILogger logger)
+    {
+        if (!environment.IsDevelopment())
+        {
+            return;
+        }
+
+        var email = configuration["TestUser:Email"];
+        var password = configuration["TestUser:Password"];
+
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
+        {
+            return;
+        }
+
+        var existingUser = await userManager.FindByEmailAsync(email);
+        if (existingUser != null)
+        {
+            return;
+        }
+
+        var user = new ApplicationUser
+        {
+            UserName = email,
+            Email = email,
+            EmailConfirmed = true
+        };
+
+        var result = await userManager.CreateAsync(user, password);
+        if (!result.Succeeded)
+        {
+            var errors = string.Join(", ", result.Errors.Select(e => e.Code));
+            logger.LogWarning("Test user seeding failed: {Errors}", errors);
         }
     }
 }
