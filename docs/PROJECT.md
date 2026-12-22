@@ -42,5 +42,6 @@ Done:
 - Project created, Supabase connection, Groups and ApplicationUser, admin seeder, registration closed, data protection keys in the database, Docker and Vercel deploy working.
 - Money math in Basket.Core: MoneySplitter, TaxCalculator, ItemSplitter (with tests).
 - Bill tables (Bills, BillMembers, BillItems, ItemShares).
+- Theme (`wwwroot/css/theme.css`) and custom Login screen (`/Identity/Account/Login`) using Bootstrap 5, app-name config, light/dark theme toggle, and local auth layout.
 Next:
-- Theme and Login screen, then Home shell with Money and List tabs.
+- Home shell with Money and List tabs.
