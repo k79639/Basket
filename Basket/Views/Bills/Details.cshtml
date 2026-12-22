@@ -1,0 +1,98 @@
+@model Basket.Services.BillDetailVm
+@{
+    ViewData["Title"] = "Bill detail";
+}
+
+<div class="d-flex align-items-center justify-content-between gap-2">
+    <a class="app-back-link" asp-controller="Home" asp-action="Index" aria-label="Back">
+        <span class="material-symbols-outlined" aria-hidden="true" style="font-size: 20px;">arrow_back</span>
+    </a>
+    <h1 class="app-h2 text-center flex-grow-1 mb-0">Bill detail</h1>
+    <div style="width: 44px; height: 44px;" aria-hidden="true"></div>
+</div>
+
+<section class="app-card p-4 d-flex flex-column gap-3" aria-label="Bill summary">
+    <div class="d-flex flex-column gap-1">
+        <p class="app-label mb-0">@Model.HeaderLine</p>
+        <p class="app-balance mb-0">Your share <span style="font-variant-numeric: tabular-nums;">@Model.ShareText</span></p>
+    </div>
+
+    <hr class="app-divider" />
+
+    <div class="row g-3">
+        <div class="col-6 d-flex flex-column gap-1">
+            <span class="app-label">Receipt total</span>
+            <span class="app-card-title" style="font-variant-numeric: tabular-nums;">@Model.ReceiptTotalText</span>
+        </div>
+        <div class="col-6 d-flex flex-column gap-1 align-items-end text-end">
+            <span class="app-label">HST on your items</span>
+            <span class="app-card-title" style="font-variant-numeric: tabular-nums;">@Model.HstText</span>
+        </div>
+    </div>
+</section>
+
+@if (Model.OnlyYours.Count > 0)
+{
+    <section class="d-flex flex-column gap-2" aria-labelledby="only-yours-heading">
+        <div class="d-flex align-items-center justify-content-between gap-3">
+            <h2 id="only-yours-heading" class="app-h2">Only yours</h2>
+            <span class="app-label" style="font-variant-numeric: tabular-nums;">@Model.OnlyYoursTotalText</span>
+        </div>
+        <div class="app-card overflow-hidden">
+            @for (var i = 0; i < Model.OnlyYours.Count; i++)
+            {
+                var line = Model.OnlyYours[i];
+                <div class="px-3 py-3 px-sm-4 d-flex align-items-start justify-content-between gap-3 app-line-row">
+                    <div class="d-flex flex-column gap-1">
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <span class="app-card-title">@line.Name</span>
+                            @if (line.HasHst)
+                            {
+                                <span class="app-badge-h" title="Has HST" aria-label="Has HST">H</span>
+                            }
+                        </div>
+                        <span class="app-label">@line.SubText</span>
+                    </div>
+                    <span class="app-price flex-shrink-0">@line.PriceText</span>
+                </div>
+                @if (i < Model.OnlyYours.Count - 1)
+                {
+                    <hr class="app-divider" />
+                }
+            }
+        </div>
+    </section>
+}
+
+@if (Model.Split.Count > 0)
+{
+    <section class="d-flex flex-column gap-2" aria-labelledby="split-heading">
+        <div class="d-flex align-items-center justify-content-between gap-3">
+            <h2 id="split-heading" class="app-h2">Split with you</h2>
+            <span class="app-label" style="font-variant-numeric: tabular-nums;">@Model.SplitTotalText</span>
+        </div>
+        <div class="app-card overflow-hidden">
+            @for (var i = 0; i < Model.Split.Count; i++)
+            {
+                var line = Model.Split[i];
+                <div class="px-3 py-3 px-sm-4 d-flex align-items-start justify-content-between gap-3 app-line-row">
+                    <div class="d-flex flex-column gap-1">
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <span class="app-card-title">@line.Name</span>
+                            @if (line.HasHst)
+                            {
+                                <span class="app-badge-h" title="Has HST" aria-label="Has HST">H</span>
+                            }
+                        </div>
+                        <span class="app-label">@line.SubText</span>
+                    </div>
+                    <span class="app-price flex-shrink-0">@line.PriceText</span>
+                </div>
+                @if (i < Model.Split.Count - 1)
+                {
+                    <hr class="app-divider" />
+                }
+            }
+        </div>
+    </section>
+}

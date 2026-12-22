@@ -1,15 +1,26 @@
 using System.Diagnostics;
+using System.Security.Claims;
+using Basket.Models;
+using Basket.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Basket.Models;
 
 namespace Basket.Controllers;
 
-public class HomeController : Controller
+public class HomeController(IBillService billService) : Controller
 {
-    public IActionResult Index()
+    public async Task<IActionResult> Index()
     {
-        return View();
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userId))
+        {
+            return Challenge();
+        }
+
+        var since = DateOnly.FromDateTime(DateTime.UtcNow).AddMonths(-3);
+        var bills = await billService.GetMemberBillsAsync(userId, since);
+        var model = BillPresenter.BuildMoneyTab(bills);
+        return View(model);
     }
 
     public IActionResult List()

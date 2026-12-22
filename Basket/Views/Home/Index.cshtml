@@ -1,15 +1,76 @@
+@model Basket.Services.MoneyTabVm
 @{
     ViewData["Title"] = "Money";
 }
 
 <partial name="_HomeTabs" />
 
-<section class="app-card p-4 d-flex align-items-start gap-3" aria-label="No bills yet">
-    <div class="app-empty-icon">
-        <span class="material-symbols-outlined" aria-hidden="true" style="font-size: 22px;">storefront</span>
-    </div>
-    <div class="d-flex flex-column gap-1">
-        <h1 class="app-card-title">No bills yet</h1>
-        <p class="app-body mb-0">When someone scans a receipt, the bill will show up here.</p>
-    </div>
-</section>
+@if (Model.Latest is null)
+{
+    <section class="app-card p-4 d-flex align-items-start gap-3" aria-label="No bills yet">
+        <div class="app-empty-icon">
+            <span class="material-symbols-outlined" aria-hidden="true" style="font-size: 22px;">storefront</span>
+        </div>
+        <div class="d-flex flex-column gap-1">
+            <h1 class="app-card-title">No bills yet</h1>
+            <p class="app-body mb-0">When someone scans a receipt, the bill will show up here.</p>
+        </div>
+    </section>
+}
+else
+{
+    <section class="d-flex flex-column gap-2" aria-labelledby="latest-bill-heading">
+        <h2 id="latest-bill-heading" class="app-h2">Latest bill</h2>
+        <a class="app-bill-link rounded-4" asp-controller="Bills" asp-action="Details" asp-route-id="@Model.Latest.BillId">
+            <article class="app-card p-3 p-sm-4">
+                <div class="d-flex align-items-start justify-content-between gap-3">
+                    <div class="d-flex align-items-start gap-3">
+                        <div class="app-empty-icon flex-shrink-0" style="background-color: var(--app-secondary-container); color: var(--app-on-secondary-container);">
+                            <span class="material-symbols-outlined" aria-hidden="true" style="font-size: 22px;">storefront</span>
+                        </div>
+                        <div class="d-flex flex-column gap-1">
+                            <h3 class="app-card-title mb-0">@Model.Latest.StoreName</h3>
+                            <p class="app-label mb-0">@Model.Latest.DateText · @Model.Latest.PayerText</p>
+                        </div>
+                    </div>
+                    <div class="d-flex flex-column align-items-end gap-1 text-end">
+                        <span class="app-price">@Model.Latest.TotalText</span>
+                        <span class="app-label" style="color: var(--app-primary);">@Model.Latest.ShareText</span>
+                    </div>
+                </div>
+            </article>
+        </a>
+    </section>
+
+    @if (Model.History.Count > 0)
+    {
+        <section class="d-flex flex-column gap-2" aria-labelledby="history-heading">
+            <div class="d-flex align-items-center justify-content-between gap-3">
+                <h2 id="history-heading" class="app-h2">History</h2>
+                <span class="app-label">Last 3 months</span>
+            </div>
+            <div class="app-card overflow-hidden">
+                @for (var i = 0; i < Model.History.Count; i++)
+                {
+                    var bill = Model.History[i];
+                    <a class="app-bill-link" asp-controller="Bills" asp-action="Details" asp-route-id="@bill.BillId">
+                        <div class="px-3 py-3 px-sm-4 d-flex align-items-start justify-content-between gap-3">
+                            <div class="d-flex flex-column gap-1">
+                                <span class="app-card-title">@bill.StoreName</span>
+                                <span class="app-label">@bill.DateText · @bill.PayerText</span>
+                            </div>
+                            <div class="d-flex flex-column align-items-end gap-1 text-end">
+                                <span class="app-price">@bill.TotalText</span>
+                                <span class="app-label" style="color: var(--app-primary);">@bill.ShareText</span>
+                            </div>
+                        </div>
+                    </a>
+                    @if (i < Model.History.Count - 1)
+                    {
+                        <hr class="app-divider" />
+                    }
+                }
+            </div>
+        </section>
+    }
+}

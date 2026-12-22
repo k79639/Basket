@@ -65,5 +65,6 @@ Done:
 - Added Development-only `DemoSeeder` (Demo:Seed/Demo:Remove, Demo House) creating/removing demo house/users/bill with Basket.Core-computed shares and verification.
 - Added Basket.Core member-bill view logic: `MoneyFormat.Dollars` and `MemberBillBuilder` (+ records/tests).
 - Added `IBillService`/`BillService` (member-only finalized bill reads, no IgnoreQueryFilters) with Basket.Web.Test coverage.
+- Added Money tab latest/history bill list and `/Bills/{id}` member bill detail page (Bootstrap views + `BillPresenter` view models/tests); no balance/scan/status yet.
 Next:
-- Real Money page content (balances/latest bill/history) and real List page.
+- Balance summary/settle-up signals and real List page.
