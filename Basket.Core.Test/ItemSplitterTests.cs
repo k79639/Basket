@@ -119,4 +119,36 @@ public class ItemSplitterTests
             }
         }
     }
+
+    [Fact]
+    public void SplitItem_WithExplicitTaxCents_ReturnsExpectedShares()
+    {
+        var result = ItemSplitter.SplitItem(749, 97, new[] { 2, 4, 0, 0 });
+
+        Assert.Equal(new[]
+        {
+            new PersonShare(250, 32),
+            new PersonShare(499, 65),
+            new PersonShare(0, 0),
+            new PersonShare(0, 0)
+        }, result);
+    }
+
+    [Fact]
+    public void SplitItem_WithZeroExplicitTaxCents_ReturnsExpectedShares()
+    {
+        var result = ItemSplitter.SplitItem(500, 0, new[] { 1, 1 });
+
+        Assert.Equal(new[]
+        {
+            new PersonShare(250, 0),
+            new PersonShare(250, 0)
+        }, result);
+    }
+
+    [Fact]
+    public void SplitItem_NegativeTaxCents_ThrowsArgumentOutOfRangeException()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => ItemSplitter.SplitItem(100, -1, new[] { 1, 1 }));
+    }
 }

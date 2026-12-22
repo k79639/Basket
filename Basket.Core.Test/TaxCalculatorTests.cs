@@ -97,4 +97,123 @@ public class TaxCalculatorTests
             }
         }
     }
+
+    [Fact]
+    public void AllocateBillTax_MixedTaxableItems_AllocatesExpectedTax()
+    {
+        var result = TaxCalculator.AllocateBillTax(new[] { 1000, 500, 300 }, new[] { true, false, true }, 13m, null);
+
+        Assert.Equal(new[] { 130, 0, 39 }, result);
+    }
+
+    [Fact]
+    public void AllocateBillTax_EqualTaxableItems_SumMatchesBillTaxNotRoundedParts()
+    {
+        var result = TaxCalculator.AllocateBillTax(new[] { 333, 333, 333 }, new[] { true, true, true }, 13m, null);
+
+        Assert.Equal(new[] { 44, 43, 43 }, result);
+        Assert.Equal(130, result.Sum());
+    }
+
+    [Fact]
+    public void AllocateBillTax_ReceiptTaxProvided_AllocatesReceiptTax()
+    {
+        var result = TaxCalculator.AllocateBillTax(new[] { 1000, 500 }, new[] { true, true }, 13m, 195);
+
+        Assert.Equal(new[] { 130, 65 }, result);
+    }
+
+    [Fact]
+    public void AllocateBillTax_ReceiptTaxProvidedSingleItem_UsesReceiptTax()
+    {
+        var result = TaxCalculator.AllocateBillTax(new[] { 1000 }, new[] { true }, 13m, 131);
+
+        Assert.Equal(new[] { 131 }, result);
+    }
+
+    [Fact]
+    public void AllocateBillTax_NoTaxableItemsAndNoReceiptTax_ReturnsZeros()
+    {
+        var result = TaxCalculator.AllocateBillTax(new[] { 500, 500 }, new[] { false, false }, 13m, null);
+
+        Assert.Equal(new[] { 0, 0 }, result);
+    }
+
+    [Fact]
+    public void AllocateBillTax_NonTaxableItemWithZeroReceiptTax_ReturnsZero()
+    {
+        var result = TaxCalculator.AllocateBillTax(new[] { 500 }, new[] { false }, 13m, 0);
+
+        Assert.Equal(new[] { 0 }, result);
+    }
+
+    [Fact]
+    public void AllocateBillTax_NonTaxableItemsWithPositiveReceiptTax_ThrowsInvalidOperationException()
+    {
+        Assert.Throws<InvalidOperationException>(() => TaxCalculator.AllocateBillTax(new[] { 500 }, new[] { false }, 13m, 50));
+    }
+
+    [Fact]
+    public void AllocateBillTax_DifferentArrayLengths_ThrowsArgumentException()
+    {
+        Assert.Throws<ArgumentException>(() => TaxCalculator.AllocateBillTax(new[] { 100, 200 }, new[] { true }, 13m, null));
+    }
+
+    [Fact]
+    public void AllocateBillTax_NegativeItem_ThrowsArgumentOutOfRangeException()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => TaxCalculator.AllocateBillTax(new[] { -1, 200 }, new[] { true, true }, 13m, null));
+    }
+
+    [Fact]
+    public void AllocateBillTax_EmptyArrays_ReturnsEmpty()
+    {
+        var result = TaxCalculator.AllocateBillTax(Array.Empty<int>(), Array.Empty<bool>(), 13m, null);
+
+        Assert.Empty(result);
+    }
+
+    [Fact]
+    public void AllocateBillTax_RangeOfCases_SumMatchesTotalTaxAndNonTaxableGetZero()
+    {
+        var cases = new[]
+        {
+            (Items: new[] { 1000, 500, 300 }, Taxable: new[] { true, false, true }),
+            (Items: new[] { 333, 333, 333 }, Taxable: new[] { true, true, true }),
+            (Items: new[] { 100, 200, 300, 400 }, Taxable: new[] { false, true, false, true }),
+            (Items: new[] { 0, 500, 0 }, Taxable: new[] { true, true, false })
+        };
+
+        foreach (var testCase in cases)
+        {
+            var taxableTotal = 0;
+            for (var i = 0; i < testCase.Items.Length; i++)
+            {
+                if (testCase.Taxable[i])
+                {
+                    taxableTotal += testCase.Items[i];
+                }
+            }
+
+            var computedTotalTax = TaxCalculator.CalculateTax(taxableTotal, 13m);
+            var receiptTotals = new int?[] { null, computedTotalTax, computedTotalTax + 1 };
+
+            foreach (var receiptTotal in receiptTotals)
+            {
+                var result = TaxCalculator.AllocateBillTax(testCase.Items, testCase.Taxable, 13m, receiptTotal);
+                var expectedTotal = receiptTotal ?? computedTotalTax;
+
+                Assert.Equal(testCase.Items.Length, result.Length);
+                Assert.Equal(expectedTotal, result.Sum());
+
+                for (var i = 0; i < result.Length; i++)
+                {
+                    if (!testCase.Taxable[i])
+                    {
+                        Assert.Equal(0, result[i]);
+                    }
+                }
+            }
+        }
+    }
 }

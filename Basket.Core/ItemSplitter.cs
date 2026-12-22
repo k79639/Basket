@@ -9,6 +9,22 @@ public static class ItemSplitter
             throw new ArgumentOutOfRangeException(nameof(itemCents));
         }
 
+        var taxCents = hasHst ? TaxCalculator.CalculateTax(itemCents, hstPercent) : 0;
+        return SplitItem(itemCents, taxCents, units);
+    }
+
+    public static PersonShare[] SplitItem(int itemCents, int taxCents, int[] units)
+    {
+        if (itemCents < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(itemCents));
+        }
+
+        if (taxCents < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(taxCents));
+        }
+
         if (units.Length == 0)
         {
             throw new ArgumentException("Units must not be empty.", nameof(units));
@@ -30,7 +46,6 @@ public static class ItemSplitter
             throw new ArgumentException("At least one unit must be greater than zero.", nameof(units));
         }
 
-        var taxCents = hasHst ? TaxCalculator.CalculateTax(itemCents, hstPercent) : 0;
         var itemShares = TaxCalculator.AllocateProportionally(units, itemCents);
         var taxShares = TaxCalculator.AllocateProportionally(units, taxCents);
 
