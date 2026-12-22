@@ -50,6 +50,7 @@ builder.Services.AddControllersWithViews();
 var app = builder.Build();
 
 await AdminSeeder.SeedAsync(app.Services);
+await DemoSeeder.SeedAsync(app.Services);
 
 // Configure the HTTP request pipeline.
 app.UseForwardedHeaders();

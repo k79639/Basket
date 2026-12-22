@@ -45,6 +45,7 @@ Identity tables, Groups, DataProtectionKeys, Bills, BillMembers, BillItems, Item
 - Every new icon must be added to icon_names in the Material Symbols link in Views/Shared/_ThemeHead.cshtml.
 - Show people by NameHelper.DisplayOrEmailName and NameHelper.Initials. Never show raw emails in the UI.
 - Tests for the house filter are in Basket.Web.Test. Every new house table must get a filter and a test.
+- Demo data lives in the group Demo House. It is created only in Development with Demo:Seed and removed with Demo:Remove. Remove it before real use.
 
 ## Status
 Done:
@@ -59,5 +60,6 @@ Done:
 - Added `ApplicationUser.DisplayName` (max 50) and `Basket.Core.NameHelper` (Initials/DisplayOrEmailName) with tests; seeder backfills empty display names for admin/test user.
 - Added house-safety filter plumbing: `ICurrentGroup`/`HttpCurrentGroup` (claim `basket:group_id`), `BasketClaimsPrincipalFactory`, and EF query filters for Group/Bill/BillMember/BillItem/ItemShare (no ApplicationUser filter).
 - Added `Basket.Web.Test` (SQLite in-memory) with house-filter tests for Group/Bill/BillMember/BillItem/ItemShare.
+- Added Development-only `DemoSeeder` (Demo:Seed/Demo:Remove, Demo House) creating/removing demo house/users/bill with Basket.Core-computed shares and verification.
 Next:
 - Real Money page content (balances/latest bill/history) and real List page.
