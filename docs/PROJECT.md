@@ -39,6 +39,7 @@ Identity tables, Groups, DataProtectionKeys, Bills, BillMembers, BillItems, Item
 - The owner commits to git. The AI never commits.
 - Migrations are created by the AI and applied by the owner.
 - Every new icon must be added to icon_names in the Material Symbols link in Views/Shared/_ThemeHead.cshtml.
+- Show people by NameHelper.DisplayOrEmailName and NameHelper.Initials. Never show raw emails in the UI.
 
 ## Status
 Done:
@@ -50,5 +51,6 @@ Done:
 - Auth default locked down: fallback policy requires authenticated user; login/error/health/static assets remain public.
 - Logged-in app shell (mobile-first header/bottom nav with safe-area padding, Admin nav only for Admin role), Money/List tabs, and placeholder Home/SettleUp/Admin pages.
 - Admin seeder can also create a normal confirmed test user in Development only (from TestUser secrets; no role/GroupId; logs error codes only on failure).
+- Added `ApplicationUser.DisplayName` (max 50) and `Basket.Core.NameHelper` (Initials/DisplayOrEmailName) with tests; seeder backfills empty display names for admin/test user.
 Next:
 - Real Money page content (balances/latest bill/history) and real List page.
