@@ -1,13 +1,17 @@
 ﻿using Basket.Models;
+using Basket.Services;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace Basket.Data;
 
-public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
+public class ApplicationDbContext(
+    DbContextOptions<ApplicationDbContext> options,
+    ICurrentGroup currentGroup)
     : IdentityDbContext<ApplicationUser>(options), IDataProtectionKeyContext
 {
+    public int? CurrentGroupId => currentGroup.GroupId;
     public DbSet<Group> Groups => Set<Group>();
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
     public DbSet<Bill> Bills => Set<Bill>();
@@ -81,5 +85,11 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
                 .HasForeignKey(s => s.UserId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
+
+        builder.Entity<Group>().HasQueryFilter(g => CurrentGroupId != null && g.Id == CurrentGroupId);
+        builder.Entity<Bill>().HasQueryFilter(b => CurrentGroupId != null && b.GroupId == CurrentGroupId);
+        builder.Entity<BillMember>().HasQueryFilter(m => CurrentGroupId != null && m.Bill.GroupId == CurrentGroupId);
+        builder.Entity<BillItem>().HasQueryFilter(i => CurrentGroupId != null && i.Bill.GroupId == CurrentGroupId);
+        builder.Entity<ItemShare>().HasQueryFilter(s => CurrentGroupId != null && s.BillItem.Bill.GroupId == CurrentGroupId);
     }
 }

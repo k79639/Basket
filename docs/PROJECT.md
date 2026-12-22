@@ -29,6 +29,10 @@ A web app for people in a shared house to split grocery bills and share a grocer
 - Public registration is closed. Later, people sign up with an invite code made by the admin, and the code puts them in a house.
 - The admin has no house. Only the admin sees the Admin tab and the admin pages.
 - Every query for house data must be filtered by the user's group id.
+- House data is protected by EF query filters on Group, Bill, BillMember, BillItem and ItemShare. A user with no house sees nothing. Code that needs all houses (admin pages only) must call IgnoreQueryFilters() on purpose and say why in a comment.
+- ApplicationUser has no filter. Any list of people must filter by GroupId in the query.
+- Do not use Find or FindAsync for house data (it may skip the filters). Use FirstOrDefaultAsync.
+- A user's house is read when they log in. After the admin changes a user's house, that user must log out and log in again.
 - A test user can be created in Development only, from the TestUser:Email and TestUser:Password secrets. Delete it before real use.
 
 ## Database tables
@@ -52,5 +56,6 @@ Done:
 - Logged-in app shell (mobile-first header/bottom nav with safe-area padding, Admin nav only for Admin role), Money/List tabs, and placeholder Home/SettleUp/Admin pages.
 - Admin seeder can also create a normal confirmed test user in Development only (from TestUser secrets; no role/GroupId; logs error codes only on failure).
 - Added `ApplicationUser.DisplayName` (max 50) and `Basket.Core.NameHelper` (Initials/DisplayOrEmailName) with tests; seeder backfills empty display names for admin/test user.
+- Added house-safety filter plumbing: `ICurrentGroup`/`HttpCurrentGroup` (claim `basket:group_id`), `BasketClaimsPrincipalFactory`, and EF query filters for Group/Bill/BillMember/BillItem/ItemShare (no ApplicationUser filter).
 Next:
 - Real Money page content (balances/latest bill/history) and real List page.
