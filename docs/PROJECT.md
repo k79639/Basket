@@ -47,6 +47,7 @@ Identity tables, Groups, DataProtectionKeys, Bills, BillMembers, BillItems, Item
 - Show money with MoneyFormat.Dollars. A member's view of a bill comes from MemberBillBuilder.
 - Tests for the house filter are in Basket.Web.Test. Every new house table must get a filter and a test.
 - Demo data lives in the group Demo House. It is created only in Development with Demo:Seed and removed with Demo:Remove. Remove it before real use.
+- Only people who are BillMember of a finalized bill can see it. Read bills through IBillService.
 
 ## Status
 Done:
@@ -63,5 +64,6 @@ Done:
 - Added `Basket.Web.Test` (SQLite in-memory) with house-filter tests for Group/Bill/BillMember/BillItem/ItemShare.
 - Added Development-only `DemoSeeder` (Demo:Seed/Demo:Remove, Demo House) creating/removing demo house/users/bill with Basket.Core-computed shares and verification.
 - Added Basket.Core member-bill view logic: `MoneyFormat.Dollars` and `MemberBillBuilder` (+ records/tests).
+- Added `IBillService`/`BillService` (member-only finalized bill reads, no IgnoreQueryFilters) with Basket.Web.Test coverage.
 Next:
 - Real Money page content (balances/latest bill/history) and real List page.

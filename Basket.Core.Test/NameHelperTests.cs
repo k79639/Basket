@@ -75,4 +75,34 @@ public class NameHelperTests
 
         Assert.Equal("Someone", result);
     }
+
+    [Fact]
+    public void JoinNames_Empty_ReturnsEmpty()
+    {
+        Assert.Equal("", NameHelper.JoinNames(Array.Empty<string>()));
+    }
+
+    [Fact]
+    public void JoinNames_One_ReturnsName()
+    {
+        Assert.Equal("A", NameHelper.JoinNames(new[] { "A" }));
+    }
+
+    [Fact]
+    public void JoinNames_Two_UsesAnd()
+    {
+        Assert.Equal("A and B", NameHelper.JoinNames(new[] { "A", "B" }));
+    }
+
+    [Fact]
+    public void JoinNames_Three_UsesCommasAndAnd()
+    {
+        Assert.Equal("A, B and C", NameHelper.JoinNames(new[] { "A", "B", "C" }));
+    }
+
+    [Fact]
+    public void JoinNames_Four_UsesCommasAndAnd()
+    {
+        Assert.Equal("A, B, C and D", NameHelper.JoinNames(new[] { "A", "B", "C", "D" }));
+    }
 }
