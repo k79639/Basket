@@ -10,6 +10,7 @@
   --app-focus: rgba(0, 107, 44, 0.2);
   --app-radius-card: 16px;
   --app-radius-control: 12px;
+  color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -23,6 +24,7 @@
     --app-input-bg: #1B211A;
     --app-border: #3E4A3D;
     --app-focus: rgba(98, 223, 125, 0.2);
+    color-scheme: dark;
   }
 }
 
@@ -36,6 +38,7 @@
   --app-input-bg: #1B211A;
   --app-border: #3E4A3D;
   --app-focus: rgba(98, 223, 125, 0.2);
+  color-scheme: dark;
 }
 
 html,

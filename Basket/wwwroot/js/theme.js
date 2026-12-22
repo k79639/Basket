@@ -1,6 +1,10 @@
 (function () {
   function currentTheme() {
-    return document.documentElement.getAttribute("data-theme");
+    var theme = document.documentElement.getAttribute("data-theme");
+    if (theme === "dark" || theme === "light") {
+      return theme;
+    }
+    return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   }
 
   function setTheme(theme) {

@@ -36,6 +36,7 @@ Identity tables, Groups, DataProtectionKeys, Bills, BillMembers, BillItems, Item
 - Small steps. One screen or one feature per task.
 - The owner commits to git. The AI never commits.
 - Migrations are created by the AI and applied by the owner.
+- Every new icon must be added to icon_names in the Material Symbols link in Views/Shared/_ThemeHead.cshtml.
 
 ## Status
 Done:
@@ -43,5 +44,6 @@ Done:
 - Money math in Basket.Core: MoneySplitter, TaxCalculator, ItemSplitter (with tests).
 - Bill tables (Bills, BillMembers, BillItems, ItemShares).
 - Theme (`wwwroot/css/theme.css`) and custom Login screen (`/Identity/Account/Login`) using Bootstrap 5, app-name config, light/dark theme toggle, and local auth layout.
+- Theme fixes: toggle respects system-dark default when no saved theme; `color-scheme` set for light/dark; shared `_ThemeHead.cshtml` partial for theme script/fonts.
 Next:
 - Home shell with Money and List tabs.
