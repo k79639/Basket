@@ -44,6 +44,7 @@ Identity tables, Groups, DataProtectionKeys, Bills, BillMembers, BillItems, Item
 - Migrations are created by the AI and applied by the owner.
 - Every new icon must be added to icon_names in the Material Symbols link in Views/Shared/_ThemeHead.cshtml.
 - Show people by NameHelper.DisplayOrEmailName and NameHelper.Initials. Never show raw emails in the UI.
+- Tests for the house filter are in Basket.Web.Test. Every new house table must get a filter and a test.
 
 ## Status
 Done:
@@ -57,5 +58,6 @@ Done:
 - Admin seeder can also create a normal confirmed test user in Development only (from TestUser secrets; no role/GroupId; logs error codes only on failure).
 - Added `ApplicationUser.DisplayName` (max 50) and `Basket.Core.NameHelper` (Initials/DisplayOrEmailName) with tests; seeder backfills empty display names for admin/test user.
 - Added house-safety filter plumbing: `ICurrentGroup`/`HttpCurrentGroup` (claim `basket:group_id`), `BasketClaimsPrincipalFactory`, and EF query filters for Group/Bill/BillMember/BillItem/ItemShare (no ApplicationUser filter).
+- Added `Basket.Web.Test` (SQLite in-memory) with house-filter tests for Group/Bill/BillMember/BillItem/ItemShare.
 Next:
 - Real Money page content (balances/latest bill/history) and real List page.
