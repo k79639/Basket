@@ -46,6 +46,7 @@ Identity tables, Groups, DataProtectionKeys, Bills, BillMembers, BillItems, Item
 - Show people by NameHelper.DisplayOrEmailName and NameHelper.Initials. Never show raw emails in the UI.
 - Show money with MoneyFormat.Dollars. A member's view of a bill comes from MemberBillBuilder.
 - Parse money typed by users only with MoneyParser. Check a bill against its receipt with ReceiptChecker.
+- A bill is calculated only with BillCalculator. Units on each item are per member in member order, and the payer is first. Items with no units are not split yet and a bill cannot be finalized while any exist.
 - Tests for the house filter are in Basket.Web.Test. Every new house table must get a filter and a test.
 - Demo data lives in the group Demo House. It is created only in Development with Demo:Seed and removed with Demo:Remove. Remove it before real use.
 - Only people who are BillMember of a finalized bill can see it. Read bills through IBillService.
@@ -68,5 +69,6 @@ Done:
 - Added `IBillService`/`BillService` (member-only finalized bill reads, no IgnoreQueryFilters) with Basket.Web.Test coverage.
 - Added Money tab latest/history bill list and `/Bills/{id}` member bill detail page (Bootstrap views + `BillPresenter` view models/tests); no balance/scan/status yet.
 - Added Basket.Core `MoneyParser` (user money text -> cents, integer-only) and `ReceiptChecker` (receipt subtotal/tax/total check) with xUnit tests.
+- Added Basket.Core `BillCalculator` (per-item/member totals, unsplit items, receipt-tax/unallocated handling) with xUnit tests.
 Next:
 - Balance summary/settle-up signals and real List page.
