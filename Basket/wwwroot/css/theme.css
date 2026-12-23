@@ -759,3 +759,72 @@ h3,
 .app-main:has(.app-action-bar) {
   padding-bottom: 112px;
 }
+
+.app-help-text {
+  margin: 0.35rem 0 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--app-on-surface-variant);
+}
+
+.app-field-error {
+  margin: 0.35rem 0 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--app-error);
+  font-weight: 500;
+}
+
+.app-check-card {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.875rem 0.875rem;
+  border: 1px solid var(--app-outline);
+  border-radius: 0.9rem;
+  background-color: var(--app-surface-low);
+  margin: 0;
+}
+
+.app-check-card .form-check-input {
+  margin-left: 0;
+  float: none;
+}
+
+.app-outline-danger-button {
+  min-height: 48px;
+  border-radius: 0.95rem;
+  border: 1px solid var(--app-outline);
+  background: transparent;
+  color: var(--app-text);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  text-decoration: none;
+}
+
+.app-outline-danger-button:hover,
+.app-outline-danger-button:focus-visible {
+  color: var(--app-text);
+  background-color: var(--app-surface-low);
+}
+
+.btn-outline-secondary {
+  color: var(--app-text);
+  border-color: var(--app-outline);
+  background-color: transparent;
+}
+
+.btn-outline-secondary:hover,
+.btn-outline-secondary:focus-visible,
+.btn-outline-secondary:active {
+  color: var(--app-text);
+  border-color: var(--app-outline);
+  background-color: var(--app-surface-low);
+}

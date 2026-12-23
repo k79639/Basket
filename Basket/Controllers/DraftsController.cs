@@ -1,5 +1,7 @@
 using System.ComponentModel.DataAnnotations;
+using System.Globalization;
 using System.Security.Claims;
+using Basket.Core;
 using Basket.Services;
 using Microsoft.AspNetCore.Mvc;
 
@@ -142,6 +144,240 @@ public class DraftsController(
         return RedirectToAction("Index", "Home");
     }
 
+    [HttpGet("/Drafts/{id:int}/Items/New")]
+    public async Task<IActionResult> NewItem(int id)
+    {
+        var userId = CurrentUserId();
+        if (userId is null)
+        {
+            return Challenge();
+        }
+
+        var draft = await draftService.GetDraftAsync(userId, id);
+        if (draft.Status == DraftStatus.NotFound)
+        {
+            return NotFound();
+        }
+
+        if (draft.Status == DraftStatus.Locked)
+        {
+            return RedirectToAction("Details", "Bills", new { id });
+        }
+
+        if (draft.Status != DraftStatus.Ok || draft.Value is null)
+        {
+            return NotFound();
+        }
+
+        return View("ItemForm", new ItemFormVm
+        {
+            BillId = id,
+            IsEdit = false,
+            Quantity = "1",
+            UnitsPerPack = "1",
+            Notice = TempData["ItemNotice"] as string
+        });
+    }
+
+    [HttpPost("/Drafts/{id:int}/Items/New")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> NewItem(int id, ItemFormInput input, string? submitAction)
+    {
+        var userId = CurrentUserId();
+        if (userId is null)
+        {
+            return Challenge();
+        }
+
+        var draft = await draftService.GetDraftAsync(userId, id);
+        if (draft.Status == DraftStatus.NotFound)
+        {
+            return NotFound();
+        }
+
+        if (draft.Status == DraftStatus.Locked)
+        {
+            return RedirectToAction("Details", "Bills", new { id });
+        }
+
+        if (draft.Status != DraftStatus.Ok || draft.Value is null)
+        {
+            return NotFound();
+        }
+
+        if (!ItemFormParser.TryParse(input.Name, input.Quantity, input.UnitsPerPack, input.Price, input.HasHst, out var item, out var errors))
+        {
+            return View("ItemForm", BuildItemFormVm(id, false, null, input, errors, null, isSplit: false));
+        }
+
+        var result = await draftService.AddItemAsync(userId, id, item!);
+        if (result.Status == DraftStatus.NotFound)
+        {
+            return NotFound();
+        }
+
+        if (result.Status == DraftStatus.Locked)
+        {
+            return RedirectToAction("Details", "Bills", new { id });
+        }
+
+        if (result.Status == DraftStatus.Invalid)
+        {
+            return View("ItemForm", BuildItemFormVm(id, false, null, input, new Dictionary<string, string>(), result.Error, isSplit: false));
+        }
+
+        if (string.Equals(submitAction, "another", StringComparison.Ordinal))
+        {
+            TempData["ItemNotice"] = "Added " + item!.Name;
+            return RedirectToAction(nameof(NewItem), new { id });
+        }
+
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpGet("/Drafts/{id:int}/Items/{itemId:int}")]
+    public async Task<IActionResult> EditItem(int id, int itemId)
+    {
+        var userId = CurrentUserId();
+        if (userId is null)
+        {
+            return Challenge();
+        }
+
+        var draft = await draftService.GetDraftAsync(userId, id);
+        if (draft.Status == DraftStatus.NotFound)
+        {
+            return NotFound();
+        }
+
+        if (draft.Status == DraftStatus.Locked)
+        {
+            return RedirectToAction("Details", "Bills", new { id });
+        }
+
+        if (draft.Status != DraftStatus.Ok || draft.Value is null)
+        {
+            return NotFound();
+        }
+
+        var existing = draft.Value.Items.FirstOrDefault(i => i.ItemId == itemId);
+        if (existing is null)
+        {
+            return NotFound();
+        }
+
+        return View("ItemForm", new ItemFormVm
+        {
+            BillId = id,
+            ItemId = itemId,
+            IsEdit = true,
+            Name = existing.Name,
+            Quantity = existing.Quantity.ToString(CultureInfo.InvariantCulture),
+            UnitsPerPack = existing.UnitsPerPack.ToString(CultureInfo.InvariantCulture),
+            Price = MoneyFormat.Plain(existing.LineCents),
+            HasHst = existing.HasHst,
+            IsSplit = existing.IsSplit
+        });
+    }
+
+    [HttpPost("/Drafts/{id:int}/Items/{itemId:int}")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> EditItem(int id, int itemId, ItemFormInput input)
+    {
+        var userId = CurrentUserId();
+        if (userId is null)
+        {
+            return Challenge();
+        }
+
+        var draft = await draftService.GetDraftAsync(userId, id);
+        if (draft.Status == DraftStatus.NotFound)
+        {
+            return NotFound();
+        }
+
+        if (draft.Status == DraftStatus.Locked)
+        {
+            return RedirectToAction("Details", "Bills", new { id });
+        }
+
+        if (draft.Status != DraftStatus.Ok || draft.Value is null)
+        {
+            return NotFound();
+        }
+
+        var existing = draft.Value.Items.FirstOrDefault(i => i.ItemId == itemId);
+        if (existing is null)
+        {
+            return NotFound();
+        }
+
+        if (!ItemFormParser.TryParse(input.Name, input.Quantity, input.UnitsPerPack, input.Price, input.HasHst, out var item, out var errors))
+        {
+            return View("ItemForm", BuildItemFormVm(id, true, itemId, input, errors, null, existing.IsSplit));
+        }
+
+        var result = await draftService.UpdateItemAsync(userId, id, itemId, item!);
+        if (result.Status == DraftStatus.NotFound)
+        {
+            return NotFound();
+        }
+
+        if (result.Status == DraftStatus.Locked)
+        {
+            return RedirectToAction("Details", "Bills", new { id });
+        }
+
+        if (result.Status == DraftStatus.Invalid)
+        {
+            return View("ItemForm", BuildItemFormVm(id, true, itemId, input, new Dictionary<string, string>(), result.Error, existing.IsSplit));
+        }
+
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpPost("/Drafts/{id:int}/Items/{itemId:int}/Delete")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteItem(int id, int itemId)
+    {
+        var userId = CurrentUserId();
+        if (userId is null)
+        {
+            return Challenge();
+        }
+
+        var result = await draftService.DeleteItemAsync(userId, id, itemId);
+        if (result.Status == DraftStatus.NotFound)
+        {
+            return NotFound();
+        }
+
+        if (result.Status == DraftStatus.Locked)
+        {
+            return RedirectToAction("Details", "Bills", new { id });
+        }
+
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    private static ItemFormVm BuildItemFormVm(int billId, bool isEdit, int? itemId, ItemFormInput input, Dictionary<string, string> errors, string? topError, bool isSplit)
+    {
+        return new ItemFormVm
+        {
+            BillId = billId,
+            ItemId = itemId,
+            IsEdit = isEdit,
+            Name = input.Name ?? string.Empty,
+            Quantity = input.Quantity ?? string.Empty,
+            UnitsPerPack = input.UnitsPerPack ?? string.Empty,
+            Price = input.Price ?? string.Empty,
+            HasHst = input.HasHst,
+            IsSplit = isSplit,
+            TopError = topError,
+            Errors = errors
+        };
+    }
+
     private string? CurrentUserId()
     {
         return User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -175,4 +411,32 @@ public sealed class NewDraftInput
     public DateOnly PurchasedOn { get; set; }
 
     public List<string>? SelectedMemberIds { get; set; }
+}
+
+public sealed class ItemFormInput
+{
+    public string? Name { get; set; }
+    public string? Quantity { get; set; }
+    public string? UnitsPerPack { get; set; }
+    public string? Price { get; set; }
+    public bool HasHst { get; set; }
+}
+
+public sealed class ItemFormVm
+{
+    public int BillId { get; set; }
+    public int? ItemId { get; set; }
+    public bool IsEdit { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string Quantity { get; set; } = string.Empty;
+    public string UnitsPerPack { get; set; } = string.Empty;
+    public string Price { get; set; } = string.Empty;
+    public bool HasHst { get; set; }
+    public bool IsSplit { get; set; }
+    public string? TopError { get; set; }
+    public string? Notice { get; set; }
+    public Dictionary<string, string> Errors { get; set; } = new();
+
+    public string Title => IsEdit ? "Edit item" : "Add item";
+    public string FormAction => IsEdit ? "EditItem" : "NewItem";
 }

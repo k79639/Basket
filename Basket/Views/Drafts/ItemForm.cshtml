@@ -1,0 +1,171 @@
+@model Basket.Controllers.ItemFormVm
+@{
+    ViewData["Title"] = Model.Title;
+    var nameError = Model.Errors.TryGetValue("name", out var nameMessage) ? nameMessage : null;
+    var quantityError = Model.Errors.TryGetValue("quantity", out var quantityMessage) ? quantityMessage : null;
+    var priceError = Model.Errors.TryGetValue("price", out var priceMessage) ? priceMessage : null;
+    var unitsError = Model.Errors.TryGetValue("unitsPerPack", out var unitsMessage) ? unitsMessage : null;
+}
+
+<div class="d-flex align-items-center justify-content-between gap-2">
+    <a class="app-back-link" asp-controller="Drafts" asp-action="Details" asp-route-id="@Model.BillId" aria-label="Back">
+        <span class="material-symbols-outlined" aria-hidden="true" style="font-size: 20px;">arrow_back</span>
+    </a>
+    <h1 class="app-h2 text-center flex-grow-1 mb-0">@Model.Title</h1>
+    <div style="width: 44px; height: 44px;" aria-hidden="true"></div>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(Model.TopError))
+{
+    <div class="app-banner app-banner-off" role="alert">
+        <div class="app-banner-icon">
+            <span class="material-symbols-outlined" aria-hidden="true">warning</span>
+        </div>
+        <div>
+            <p class="app-banner-title">Could not save the item</p>
+            <p class="app-banner-detail">@Model.TopError</p>
+        </div>
+    </div>
+}
+
+@if (!string.IsNullOrWhiteSpace(Model.Notice))
+{
+    <div class="app-banner app-banner-ok" role="status">
+        <div class="app-banner-icon">
+            <span class="material-symbols-outlined" aria-hidden="true">check_circle</span>
+        </div>
+        <div>
+            <p class="app-banner-title">@Model.Notice</p>
+            <p class="app-banner-detail">You can add another item.</p>
+        </div>
+    </div>
+}
+
+<section class="app-card p-4">
+    <form asp-action="@Model.FormAction" asp-route-id="@Model.BillId" asp-route-itemId="@Model.ItemId" method="post" class="d-flex flex-column gap-3">
+        @Html.AntiForgeryToken()
+
+        <div>
+            <label class="form-label" for="Name">Item name</label>
+            <input class="form-control"
+                   id="Name"
+                   name="Name"
+                   type="text"
+                   value="@Model.Name"
+                   required
+                   maxlength="200"
+                   autocomplete="off"
+                   placeholder="e.g. Greek Yogurt 750g"
+                   aria-invalid="@(nameError is null ? null : "true")"
+                   aria-describedby="@(nameError is null ? null : "name-error")"
+                   @if (!Model.IsEdit) { <text>autofocus</text> } />
+            @if (nameError is not null)
+            {
+                <p class="app-field-error" id="name-error">@nameError</p>
+            }
+        </div>
+
+        <div class="row g-3">
+            <div class="col-5">
+                <label class="form-label" for="Quantity">Quantity</label>
+                <input class="form-control"
+                       id="Quantity"
+                       name="Quantity"
+                       type="text"
+                       inputmode="numeric"
+                       value="@Model.Quantity"
+                       aria-invalid="@(quantityError is null ? null : "true")"
+                       aria-describedby="@(quantityError is null ? null : "quantity-error")" />
+                @if (quantityError is not null)
+                {
+                    <p class="app-field-error" id="quantity-error">@quantityError</p>
+                }
+            </div>
+            <div class="col-7">
+                <label class="form-label" for="Price">Price <span class="app-label">(whole line)</span></label>
+                <input class="form-control"
+                       id="Price"
+                       name="Price"
+                       type="text"
+                       inputmode="decimal"
+                       value="@Model.Price"
+                       placeholder="$0.00"
+                       required
+                       aria-invalid="@(priceError is null ? null : "true")"
+                       aria-describedby="@(priceError is null ? "price-help" : "price-help price-error")" />
+                <p class="app-help-text" id="price-help">The amount on the right side of the receipt line. After a discount, if there is one.</p>
+                @if (priceError is not null)
+                {
+                    <p class="app-field-error" id="price-error">@priceError</p>
+                }
+            </div>
+        </div>
+
+        <div>
+            <label class="form-label" for="UnitsPerPack">Units per pack</label>
+            <input class="form-control"
+                   id="UnitsPerPack"
+                   name="UnitsPerPack"
+                   type="text"
+                   inputmode="numeric"
+                   value="@Model.UnitsPerPack"
+                   aria-invalid="@(unitsError is null ? null : "true")"
+                   aria-describedby="@(unitsError is null ? "units-help" : "units-help units-error")" />
+            <p class="app-help-text" id="units-help">For packs that hold more than one thing, like a bag of 3 small milk bags. The units are quantity times units per pack, and they are what people share.</p>
+            @if (unitsError is not null)
+            {
+                <p class="app-field-error" id="units-error">@unitsError</p>
+            }
+        </div>
+
+        <div class="form-check app-check-card">
+            <input class="form-check-input mt-0" type="checkbox" id="HasHst" name="HasHst" value="true" @(Model.HasHst ? "checked" : null) />
+            <label class="form-check-label d-flex align-items-center justify-content-between gap-3 w-100" for="HasHst">
+                <span class="app-card-title">Has HST <span class="app-label">(H mark)</span></span>
+                <span class="app-badge-h" aria-hidden="true">H</span>
+            </label>
+        </div>
+        <input type="hidden" name="HasHst" value="false" />
+
+        @if (Model.IsEdit && Model.IsSplit)
+        {
+            <p class="app-help-text mb-0">Changing the quantity or units per pack clears the split of this item.</p>
+        }
+
+        <div class="d-flex flex-column gap-2 pt-2">
+            @if (Model.IsEdit)
+            {
+                <button type="submit" class="btn btn-primary w-100">Save changes</button>
+            }
+            else
+            {
+                <button type="submit" name="submitAction" value="add" class="btn btn-primary w-100">Add item</button>
+                <button type="submit" name="submitAction" value="another" class="btn btn-outline-secondary w-100">Save and add another</button>
+            }
+        </div>
+    </form>
+</section>
+
+@if (Model.IsEdit)
+{
+    <button type="button" class="app-outline-danger-button w-100" data-delete-item-open>
+        <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+        <span>Delete item</span>
+    </button>
+
+    <dialog class="app-dialog" id="delete-item-dialog" aria-labelledby="delete-item-title">
+        <h2 id="delete-item-title" class="app-h2 mb-2">Delete this item?</h2>
+        <p class="app-body mb-4">This will remove the item from the draft.</p>
+        <div class="d-flex justify-content-end gap-2">
+            <button type="button" class="btn btn-outline-secondary" data-delete-item-cancel>Cancel</button>
+            <form asp-action="DeleteItem" asp-route-id="@Model.BillId" asp-route-itemId="@Model.ItemId" method="post" class="m-0">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-danger">Delete</button>
+            </form>
+        </div>
+    </dialog>
+}
+
+@section Scripts {
+    <script src="~/js/drafts.js" asp-append-version="true"></script>
+}

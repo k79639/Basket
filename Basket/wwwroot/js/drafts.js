@@ -8,20 +8,33 @@
         dateInput.value = year + '-' + month + '-' + day;
     }
 
-    var dialog = document.getElementById('delete-draft-dialog');
-    var openButton = document.querySelector('[data-delete-draft-open]');
-    var cancelButton = document.querySelector('[data-delete-draft-cancel]');
-    if (!dialog || !openButton || !cancelButton) {
-        return;
+    var draftDialog = document.getElementById('delete-draft-dialog');
+    var draftOpen = document.querySelector('[data-delete-draft-open]');
+    var draftCancel = document.querySelector('[data-delete-draft-cancel]');
+    if (draftDialog && draftOpen && draftCancel) {
+        draftOpen.addEventListener('click', function () {
+            if (typeof draftDialog.showModal === 'function') {
+                draftDialog.showModal();
+            }
+        });
+
+        draftCancel.addEventListener('click', function () {
+            draftDialog.close();
+        });
     }
 
-    openButton.addEventListener('click', function () {
-        if (typeof dialog.showModal === 'function') {
-            dialog.showModal();
-        }
-    });
+    var itemDialog = document.getElementById('delete-item-dialog');
+    var itemOpen = document.querySelector('[data-delete-item-open]');
+    var itemCancel = document.querySelector('[data-delete-item-cancel]');
+    if (itemDialog && itemOpen && itemCancel) {
+        itemOpen.addEventListener('click', function () {
+            if (typeof itemDialog.showModal === 'function') {
+                itemDialog.showModal();
+            }
+        });
 
-    cancelButton.addEventListener('click', function () {
-        dialog.close();
-    });
+        itemCancel.addEventListener('click', function () {
+            itemDialog.close();
+        });
+    }
 })();

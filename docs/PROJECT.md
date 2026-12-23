@@ -53,6 +53,7 @@ Identity tables, Groups, DataProtectionKeys, Bills, BillMembers, BillItems, Item
 - Demo data lives in the group Demo House. It is created only in Development with Demo:Seed and removed with Demo:Remove. Remove it before real use.
 - Only people who are BillMember of a finalized bill can see it. Read bills through IBillService.
 - House member lists for the UI come from IHouseMemberService (explicit GroupId filter; no ApplicationUser query filter).
+- Money typed by users is parsed with ItemFormParser and MoneyParser.
 
 ## Status
 Done:
@@ -76,5 +77,7 @@ Done:
 - Added `IBillDraftService`/`BillDraftService` (payer-only draft CRUD, validation, BillCalculator recalculation/shares rewrite) with Basket.Web.Test coverage; registered scoped service + `TimeProvider.System`.
 - Extended draft service with splits/receipt numbers/finalize (`SetEvenSplitAsync`, `SetUnitSplitAsync`, `ClearSplitAsync`, `SplitRemainingEvenlyAsync`, `SetReceiptNumbersAsync`, `FinalizeAsync`) and `DraftBill.Check`; added Basket.Web.Test coverage incl. end-to-end demo finalize.
 - Downloaded Stitch screen `screens/review-scanned-items/ReviewScannedItems.html` (screenshot unavailable from Stitch). Added Start-a-bill (`/Drafts/New`) and draft items (`/Drafts/{id}`) pages, `IHouseMemberService`, `DraftPresenter` VMs/text, Money-tab drafts/start entry, and related tests/theme/icons.
+- Downloaded Stitch screen `screens/add-missing-item/AddMissingItem.html` (screenshot unavailable). Added Add/Edit draft item pages (`/Drafts/{id}/Items/New`, `/Drafts/{id}/Items/{itemId}`) with delete dialog, `MoneyFormat.Plain`, `ItemFormParser` (+tests), and form styling/JS updates.
+- Fixed Add/Edit item form: Quantity/Units per pack show real values (`1` in add mode, real values in edit including `1`), no optional labels/placeholders; invalid re-post keeps typed values; dark-mode outline buttons use normal text/border contrast; HST checkbox row padding aligned with inputs.
 Next:
 - Balance summary/settle-up signals and real List page.
