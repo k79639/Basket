@@ -45,6 +45,7 @@ Identity tables, Groups, DataProtectionKeys, Bills, BillMembers, BillItems, Item
 - Every new icon must be added to icon_names in the Material Symbols link in Views/Shared/_ThemeHead.cshtml.
 - Show people by NameHelper.DisplayOrEmailName and NameHelper.Initials. Never show raw emails in the UI.
 - Show money with MoneyFormat.Dollars. A member's view of a bill comes from MemberBillBuilder.
+- Parse money typed by users only with MoneyParser. Check a bill against its receipt with ReceiptChecker.
 - Tests for the house filter are in Basket.Web.Test. Every new house table must get a filter and a test.
 - Demo data lives in the group Demo House. It is created only in Development with Demo:Seed and removed with Demo:Remove. Remove it before real use.
 - Only people who are BillMember of a finalized bill can see it. Read bills through IBillService.
@@ -66,5 +67,6 @@ Done:
 - Added Basket.Core member-bill view logic: `MoneyFormat.Dollars` and `MemberBillBuilder` (+ records/tests).
 - Added `IBillService`/`BillService` (member-only finalized bill reads, no IgnoreQueryFilters) with Basket.Web.Test coverage.
 - Added Money tab latest/history bill list and `/Bills/{id}` member bill detail page (Bootstrap views + `BillPresenter` view models/tests); no balance/scan/status yet.
+- Added Basket.Core `MoneyParser` (user money text -> cents, integer-only) and `ReceiptChecker` (receipt subtotal/tax/total check) with xUnit tests.
 Next:
 - Balance summary/settle-up signals and real List page.
