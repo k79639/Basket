@@ -243,6 +243,237 @@ public class BillDraftService(ApplicationDbContext db, ICurrentGroup currentGrou
         return DraftResult<bool>.Ok(true);
     }
 
+    public async Task<DraftResult<bool>> SetEvenSplitAsync(string payerUserId, int billId, int itemId, IReadOnlyList<string> userIds)
+    {
+        var loaded = await LoadDraftAsync(billId, payerUserId, includeItems: true, includeShares: true);
+        if (loaded.Result.Status != DraftStatus.Ok)
+        {
+            return DraftResult<bool>.Invalid(loaded.Result.Error ?? string.Empty) with { Status = loaded.Result.Status, Value = default };
+        }
+
+        var bill = loaded.Bill!;
+        var item = bill.Items.FirstOrDefault(i => i.Id == itemId);
+        if (item is null)
+        {
+            return DraftResult<bool>.Invalid("Item was not found.");
+        }
+
+        var distinct = (userIds ?? Array.Empty<string>()).Distinct(StringComparer.Ordinal).ToList();
+        if (distinct.Count == 0 || distinct.Count != (userIds?.Count ?? 0))
+        {
+            return DraftResult<bool>.Invalid("Choose at least one person, with no duplicates.");
+        }
+
+        var memberIds = await LoadMemberIdsAsync(bill);
+        if (distinct.Any(id => !memberIds.Contains(id)))
+        {
+            return DraftResult<bool>.Invalid("Only people on this bill can share an item.");
+        }
+
+        var units = new int[memberIds.Count];
+        foreach (var userId in distinct)
+        {
+            units[memberIds.IndexOf(userId)] = 1;
+        }
+
+        ApplyRecalculation(bill, memberIds, new Dictionary<int, int[]> { [item.Id] = units });
+        await db.SaveChangesAsync();
+        return DraftResult<bool>.Ok(true);
+    }
+
+    public async Task<DraftResult<bool>> SetUnitSplitAsync(string payerUserId, int billId, int itemId, IReadOnlyDictionary<string, int> unitsByUser)
+    {
+        var loaded = await LoadDraftAsync(billId, payerUserId, includeItems: true, includeShares: true);
+        if (loaded.Result.Status != DraftStatus.Ok)
+        {
+            return DraftResult<bool>.Invalid(loaded.Result.Error ?? string.Empty) with { Status = loaded.Result.Status, Value = default };
+        }
+
+        var bill = loaded.Bill!;
+        var item = bill.Items.FirstOrDefault(i => i.Id == itemId);
+        if (item is null)
+        {
+            return DraftResult<bool>.Invalid("Item was not found.");
+        }
+
+        var memberIds = await LoadMemberIdsAsync(bill);
+        if (unitsByUser is null || unitsByUser.Count == 0)
+        {
+            return DraftResult<bool>.Invalid("Set units for at least one person.");
+        }
+
+        if (unitsByUser.Keys.Any(id => !memberIds.Contains(id)))
+        {
+            return DraftResult<bool>.Invalid("Only people on this bill can share an item.");
+        }
+
+        if (unitsByUser.Values.Any(v => v < 0))
+        {
+            return DraftResult<bool>.Invalid("Units cannot be negative.");
+        }
+
+        var total = unitsByUser.Values.Sum();
+        var expected = item.Quantity * item.UnitsPerPack;
+        if (total <= 0)
+        {
+            return DraftResult<bool>.Invalid("At least one person must get a unit.");
+        }
+
+        if (total != expected)
+        {
+            return DraftResult<bool>.Invalid($"Units must add up to {expected}.");
+        }
+
+        var units = new int[memberIds.Count];
+        foreach (var kv in unitsByUser)
+        {
+            units[memberIds.IndexOf(kv.Key)] = kv.Value;
+        }
+
+        ApplyRecalculation(bill, memberIds, new Dictionary<int, int[]> { [item.Id] = units });
+        await db.SaveChangesAsync();
+        return DraftResult<bool>.Ok(true);
+    }
+
+    public async Task<DraftResult<bool>> ClearSplitAsync(string payerUserId, int billId, int itemId)
+    {
+        var loaded = await LoadDraftAsync(billId, payerUserId, includeItems: true, includeShares: true);
+        if (loaded.Result.Status != DraftStatus.Ok)
+        {
+            return DraftResult<bool>.Invalid(loaded.Result.Error ?? string.Empty) with { Status = loaded.Result.Status, Value = default };
+        }
+
+        var bill = loaded.Bill!;
+        var item = bill.Items.FirstOrDefault(i => i.Id == itemId);
+        if (item is null)
+        {
+            return DraftResult<bool>.Invalid("Item was not found.");
+        }
+
+        var memberIds = await LoadMemberIdsAsync(bill);
+        ApplyRecalculation(bill, memberIds, new Dictionary<int, int[]> { [item.Id] = new int[memberIds.Count] });
+        await db.SaveChangesAsync();
+        return DraftResult<bool>.Ok(true);
+    }
+
+    public async Task<DraftResult<int>> SplitRemainingEvenlyAsync(string payerUserId, int billId)
+    {
+        var loaded = await LoadDraftAsync(billId, payerUserId, includeItems: true, includeShares: true);
+        if (loaded.Result.Status != DraftStatus.Ok)
+        {
+            return DraftResult<int>.Invalid(loaded.Result.Error ?? string.Empty) with { Status = loaded.Result.Status, Value = default };
+        }
+
+        var bill = loaded.Bill!;
+        var memberIds = await LoadMemberIdsAsync(bill);
+        var overrides = new Dictionary<int, int[]>();
+        var changed = 0;
+        foreach (var item in bill.Items)
+        {
+            if (item.Shares.Any(s => s.Units > 0))
+            {
+                continue;
+            }
+
+            changed++;
+            var units = new int[memberIds.Count];
+            for (var m = 0; m < memberIds.Count; m++)
+            {
+                units[m] = 1;
+            }
+            overrides[item.Id] = units;
+        }
+
+        ApplyRecalculation(bill, memberIds, overrides);
+        await db.SaveChangesAsync();
+        return DraftResult<int>.Ok(changed);
+    }
+
+    public async Task<DraftResult<bool>> SetReceiptNumbersAsync(string payerUserId, int billId, int? subtotalCents, int? taxCents, int? totalCents)
+    {
+        var loaded = await LoadDraftAsync(billId, payerUserId, includeItems: true, includeShares: true);
+        if (loaded.Result.Status != DraftStatus.Ok)
+        {
+            return DraftResult<bool>.Invalid(loaded.Result.Error ?? string.Empty) with { Status = loaded.Result.Status, Value = default };
+        }
+
+        if (!IsReceiptAmountValid(subtotalCents) || !IsReceiptAmountValid(taxCents) || !IsReceiptAmountValid(totalCents))
+        {
+            return DraftResult<bool>.Invalid("Receipt amounts must be between $0.00 and $999,999.99.");
+        }
+
+        var bill = loaded.Bill!;
+        bill.ReceiptSubtotalCents = subtotalCents;
+        bill.ReceiptTaxCents = taxCents;
+        bill.ReceiptTotalCents = totalCents;
+        Recalculate(bill, await LoadMemberIdsAsync(bill));
+        await db.SaveChangesAsync();
+        return DraftResult<bool>.Ok(true);
+    }
+
+    public async Task<DraftResult<DraftBill>> FinalizeAsync(string payerUserId, int billId, bool acceptMismatch)
+    {
+        var loaded = await LoadDraftAsync(billId, payerUserId, includeItems: true, includeShares: true);
+        if (loaded.Result.Status != DraftStatus.Ok)
+        {
+            return DraftResult<DraftBill>.Invalid(loaded.Result.Error ?? string.Empty) with { Status = loaded.Result.Status, Value = null };
+        }
+
+        var bill = loaded.Bill!;
+        var members = await LoadMembersAsync(bill);
+        var memberIds = members.Select(m => m.UserId).ToList();
+        var calc = BuildCalc(bill, memberIds);
+
+        if (bill.Items.Count < 1)
+        {
+            return DraftResult<DraftBill>.Invalid("Add at least one item before finishing.");
+        }
+
+        if (memberIds.Count < 2)
+        {
+            return DraftResult<DraftBill>.Invalid("A bill needs at least 2 people.");
+        }
+
+        if (calc.UnsplitItemIds.Count > 0)
+        {
+            return DraftResult<DraftBill>.Invalid("Split every item before finishing.");
+        }
+
+        if (!bill.ReceiptTotalCents.HasValue)
+        {
+            return DraftResult<DraftBill>.Invalid("Type the receipt total first.");
+        }
+
+        var check = ReceiptChecker.Check(
+            bill.Items.OrderBy(i => i.Position).ThenBy(i => i.Id).Select(i => i.LineCents).ToList(),
+            bill.Items.OrderBy(i => i.Position).ThenBy(i => i.Id).Select(i => i.HasHst).ToList(),
+            bill.HstPercent,
+            bill.ReceiptSubtotalCents,
+            bill.ReceiptTaxCents,
+            bill.ReceiptTotalCents);
+        if (check.Status == ReceiptCheckStatus.Off && !acceptMismatch)
+        {
+            return DraftResult<DraftBill>.Invalid("The bill does not match the receipt.");
+        }
+
+        if (calc.AssignedCents != calc.GrandTotalCents)
+        {
+            return DraftResult<DraftBill>.Invalid("Internal check failed.");
+        }
+
+        bill.ReceiptSubtotalCents ??= calc.ItemsCents;
+        bill.ReceiptTaxCents ??= calc.TaxCents;
+        bill.Status = BillStatus.Finalized;
+        bill.FinalizedAt = timeProvider.GetUtcNow();
+
+        Recalculate(bill, memberIds);
+        await db.SaveChangesAsync();
+
+        var finalMembers = await LoadMembersAsync(bill);
+        var finalCalc = BuildCalc(bill, finalMembers.Select(m => m.UserId).ToList());
+        return DraftResult<DraftBill>.Ok(BuildDraftBill(bill, finalMembers, finalCalc));
+    }
+
     private async Task<(DraftResult<bool> Result, Bill? Bill)> LoadDraftAsync(int billId, string payerUserId, bool includeItems = false, bool includeShares = false)
     {
         IQueryable<Bill> query = db.Bills;
@@ -352,19 +583,29 @@ public class BillDraftService(ApplicationDbContext db, ICurrentGroup currentGrou
 
     private void Recalculate(Bill bill, IReadOnlyList<string> memberIds)
     {
+        ApplyRecalculation(bill, memberIds, null);
+    }
+
+    private void ApplyRecalculation(Bill bill, IReadOnlyList<string> memberIds, Dictionary<int, int[]>? unitsOverride)
+    {
         var orderedItems = bill.Items.OrderBy(i => i.Position).ThenBy(i => i.Id).ToList();
-        var calcItems = orderedItems.Select(item =>
+        var unitsByItemId = orderedItems.ToDictionary(i => i.Id, i =>
         {
-            var units = new int[memberIds.Count];
-            for (var m = 0; m < memberIds.Count; m++)
+            if (unitsOverride != null && unitsOverride.TryGetValue(i.Id, out var units))
             {
-                var share = item.Shares.FirstOrDefault(s => s.UserId == memberIds[m]);
-                units[m] = share?.Units ?? 0;
+                return units;
             }
 
-            return new CalcItem(item.Id, item.LineCents, item.HasHst, units);
-        }).ToList();
+            var fromShares = new int[memberIds.Count];
+            for (var m = 0; m < memberIds.Count; m++)
+            {
+                fromShares[m] = i.Shares.FirstOrDefault(s => s.UserId == memberIds[m])?.Units ?? 0;
+            }
 
+            return fromShares;
+        });
+
+        var calcItems = orderedItems.Select(i => new CalcItem(i.Id, i.LineCents, i.HasHst, unitsByItemId[i.Id])).ToList();
         var calc = BillCalculator.Calculate(calcItems, memberIds.Count, bill.HstPercent, bill.ReceiptTaxCents);
 
         var existingShares = bill.Items.SelectMany(i => i.Shares).ToList();
@@ -382,34 +623,31 @@ public class BillDraftService(ApplicationDbContext db, ICurrentGroup currentGrou
         {
             var result = calc.Items[i];
             var entity = orderedItems[i];
+            var units = unitsByItemId[entity.Id];
             for (var m = 0; m < memberIds.Count; m++)
             {
-                var units = calcItems[i].Units[m];
-                if (units <= 0)
+                if (units[m] <= 0)
                 {
                     continue;
                 }
 
-                var share = new ItemShare
+                entity.Shares.Add(new ItemShare
                 {
                     BillItemId = entity.Id,
                     UserId = memberIds[m],
-                    Units = units,
+                    Units = units[m],
                     ItemCents = result.Shares[m].ItemCents,
                     TaxCents = result.Shares[m].TaxCents
-                };
-                entity.Shares.Add(share);
+                });
             }
         }
-
     }
 
     private static DraftBill BuildDraftBill(Bill bill, IReadOnlyList<DraftMember> members, BillCalcResult calc)
     {
         var memberIds = members.Select(m => m.UserId).ToList();
-        var items = bill.Items
-            .OrderBy(i => i.Position)
-            .ThenBy(i => i.Id)
+        var orderedItems = bill.Items.OrderBy(i => i.Position).ThenBy(i => i.Id).ToList();
+        var items = orderedItems
             .Select((item, index) =>
             {
                 var units = new int[memberIds.Count];
@@ -423,6 +661,14 @@ public class BillDraftService(ApplicationDbContext db, ICurrentGroup currentGrou
             })
             .ToList();
 
+        var check = ReceiptChecker.Check(
+            orderedItems.Select(i => i.LineCents).ToList(),
+            orderedItems.Select(i => i.HasHst).ToList(),
+            bill.HstPercent,
+            bill.ReceiptSubtotalCents,
+            bill.ReceiptTaxCents,
+            bill.ReceiptTotalCents);
+
         return new DraftBill(
             bill.Id,
             bill.StoreName ?? string.Empty,
@@ -433,7 +679,8 @@ public class BillDraftService(ApplicationDbContext db, ICurrentGroup currentGrou
             bill.ReceiptSubtotalCents,
             bill.ReceiptTaxCents,
             bill.ReceiptTotalCents,
-            calc);
+            calc,
+            check);
     }
 
     private static BillCalcResult BuildCalc(Bill bill, IReadOnlyList<string> memberIds)
@@ -451,5 +698,10 @@ public class BillDraftService(ApplicationDbContext db, ICurrentGroup currentGrou
         }).ToList();
 
         return BillCalculator.Calculate(calcItems, memberIds.Count, bill.HstPercent, bill.ReceiptTaxCents);
+    }
+
+    private static bool IsReceiptAmountValid(int? value)
+    {
+        return !value.HasValue || (value.Value >= 0 && value.Value <= 99_999_999);
     }
 }

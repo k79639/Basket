@@ -9,4 +9,10 @@ public interface IBillDraftService
     Task<DraftResult<bool>> UpdateItemAsync(string payerUserId, int billId, int itemId, NewItem item);
     Task<DraftResult<bool>> DeleteItemAsync(string payerUserId, int billId, int itemId);
     Task<DraftResult<bool>> DeleteDraftAsync(string payerUserId, int billId);
+    Task<DraftResult<bool>> SetEvenSplitAsync(string payerUserId, int billId, int itemId, IReadOnlyList<string> userIds);
+    Task<DraftResult<bool>> SetUnitSplitAsync(string payerUserId, int billId, int itemId, IReadOnlyDictionary<string, int> unitsByUser);
+    Task<DraftResult<bool>> ClearSplitAsync(string payerUserId, int billId, int itemId);
+    Task<DraftResult<int>> SplitRemainingEvenlyAsync(string payerUserId, int billId);
+    Task<DraftResult<bool>> SetReceiptNumbersAsync(string payerUserId, int billId, int? subtotalCents, int? taxCents, int? totalCents);
+    Task<DraftResult<DraftBill>> FinalizeAsync(string payerUserId, int billId, bool acceptMismatch);
 }

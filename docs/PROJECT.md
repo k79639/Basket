@@ -48,6 +48,7 @@ Identity tables, Groups, DataProtectionKeys, Bills, BillMembers, BillItems, Item
 - Parse money typed by users only with MoneyParser. Check a bill against its receipt with ReceiptChecker.
 - A bill is calculated only with BillCalculator. Units on each item are per member in member order, and the payer is first. Items with no units are not split yet and a bill cannot be finalized while any exist.
 - Draft bills are changed only through IBillDraftService. Only the payer can see or change a draft. A finalized bill is locked. After every change the shares are recalculated with BillCalculator.
+- A bill is finalized only through FinalizeAsync, which needs every item split, the receipt total typed, and a matching receipt (or the payer accepting the difference). Even splits use 1 unit per chosen person. Unit splits must add up to quantity times units per pack.
 - Tests for the house filter are in Basket.Web.Test. Every new house table must get a filter and a test.
 - Demo data lives in the group Demo House. It is created only in Development with Demo:Seed and removed with Demo:Remove. Remove it before real use.
 - Only people who are BillMember of a finalized bill can see it. Read bills through IBillService.
@@ -72,5 +73,6 @@ Done:
 - Added Basket.Core `MoneyParser` (user money text -> cents, integer-only) and `ReceiptChecker` (receipt subtotal/tax/total check) with xUnit tests.
 - Added Basket.Core `BillCalculator` (per-item/member totals, unsplit items, receipt-tax/unallocated handling) with xUnit tests.
 - Added `IBillDraftService`/`BillDraftService` (payer-only draft CRUD, validation, BillCalculator recalculation/shares rewrite) with Basket.Web.Test coverage; registered scoped service + `TimeProvider.System`.
+- Extended draft service with splits/receipt numbers/finalize (`SetEvenSplitAsync`, `SetUnitSplitAsync`, `ClearSplitAsync`, `SplitRemainingEvenlyAsync`, `SetReceiptNumbersAsync`, `FinalizeAsync`) and `DraftBill.Check`; added Basket.Web.Test coverage incl. end-to-end demo finalize.
 Next:
 - Balance summary/settle-up signals and real List page.

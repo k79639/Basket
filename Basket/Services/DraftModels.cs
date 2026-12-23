@@ -43,7 +43,8 @@ public sealed record DraftBill(
     int? ReceiptSubtotalCents,
     int? ReceiptTaxCents,
     int? ReceiptTotalCents,
-    BillCalcResult Calc);
+    BillCalcResult Calc,
+    ReceiptCheckResult Check);
 
 public sealed record NewItem(
     string Name,
