@@ -1,0 +1,123 @@
+@model Basket.Services.DraftPageVm
+@{
+    ViewData["Title"] = "Review items";
+    var bannerIcon = Model.Banner.State switch
+    {
+        "ok" => "check_circle",
+        "off" => "warning",
+        _ => "receipt_long"
+    };
+    var bannerClass = Model.Banner.State switch
+    {
+        "ok" => "app-banner app-banner-ok",
+        "off" => "app-banner app-banner-off",
+        _ => "app-banner app-banner-neutral"
+    };
+}
+
+<div class="d-flex align-items-center justify-content-between gap-2">
+    <a class="app-back-link" asp-controller="Home" asp-action="Index" aria-label="Back">
+        <span class="material-symbols-outlined" aria-hidden="true" style="font-size: 20px;">arrow_back</span>
+    </a>
+    <h1 class="app-h2 text-center flex-grow-1 mb-0">Review items</h1>
+    <div style="width: 44px; height: 44px;" aria-hidden="true"></div>
+</div>
+
+<section class="@bannerClass" aria-label="Receipt check">
+    <div class="app-banner-icon">
+        <span class="material-symbols-outlined" aria-hidden="true">@bannerIcon</span>
+    </div>
+    <div>
+        <p class="app-banner-title">@Model.Banner.Title</p>
+        <p class="app-banner-detail">@Model.Banner.Detail</p>
+    </div>
+</section>
+
+<div class="d-flex align-items-start justify-content-between gap-3">
+    <p class="app-label mb-0">@Model.HeaderLine</p>
+    <p class="app-label mb-0 flex-shrink-0">In receipt order</p>
+</div>
+
+@if (!Model.HasItems)
+{
+    <section class="app-card p-4 d-flex flex-column gap-1" aria-label="No items yet">
+        <h2 class="app-card-title">No items yet</h2>
+        <p class="app-body mb-0">Add the items from the receipt.</p>
+    </section>
+}
+else
+{
+    <div class="app-card overflow-hidden">
+        @for (var i = 0; i < Model.Rows.Count; i++)
+        {
+            var row = Model.Rows[i];
+            <a class="app-row-link px-3 py-3 px-sm-4 d-flex align-items-start justify-content-between gap-3" href="/Drafts/@Model.BillId/Items/@row.ItemId">
+                <div class="d-flex flex-column gap-1">
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <span class="app-card-title">@row.Name</span>
+                        @if (row.HasHst)
+                        {
+                            <span class="app-badge-h" title="Has HST" aria-label="Has HST">H</span>
+                        }
+                    </div>
+                    <span class="app-label">@row.QtyText</span>
+                    <span class="app-chip @(row.IsSplit ? "app-chip-ok" : "app-chip-muted")">@row.SplitText</span>
+                </div>
+                <span class="app-price flex-shrink-0">@row.PriceText</span>
+            </a>
+            @if (i < Model.Rows.Count - 1)
+            {
+                <hr class="app-divider" />
+            }
+        }
+    </div>
+
+    <section class="app-card p-4 d-flex flex-column gap-2" aria-label="Totals">
+        <div class="d-flex align-items-center justify-content-between gap-3">
+            <span class="app-body">Items</span>
+            <span class="app-price">@Model.ItemsText</span>
+        </div>
+        <div class="d-flex align-items-center justify-content-between gap-3">
+            <span class="app-body">HST</span>
+            <span class="app-price">@Model.TaxText</span>
+        </div>
+        <hr class="app-divider" />
+        <div class="d-flex align-items-center justify-content-between gap-3">
+            <span class="app-card-title">Total</span>
+            <span class="app-price">@Model.TotalText</span>
+        </div>
+    </section>
+}
+
+<a class="app-outline-button w-100" href="/Drafts/@Model.BillId/Items/New">
+    <span class="material-symbols-outlined" aria-hidden="true">add</span>
+    <span>Add missing item</span>
+</a>
+
+<button type="button" class="app-danger-text-button" data-delete-draft-open>
+    <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+    <span>Delete draft</span>
+</button>
+
+<dialog class="app-dialog" id="delete-draft-dialog" aria-labelledby="delete-draft-title">
+    <h2 id="delete-draft-title" class="app-h2 mb-2">Delete this draft?</h2>
+    <p class="app-body mb-4">This will remove the draft and its items.</p>
+    <div class="d-flex justify-content-end gap-2">
+        <button type="button" class="btn btn-outline-secondary" data-delete-draft-cancel>Cancel</button>
+        <form asp-action="Delete" asp-route-id="@Model.BillId" method="post" class="m-0">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-danger">Delete</button>
+        </form>
+    </div>
+</dialog>
+
+@if (Model.HasItems)
+{
+    <div class="app-action-bar">
+        <a class="btn btn-primary w-100" href="/Drafts/@Model.BillId/Split">Split items</a>
+    </div>
+}
+
+@section Scripts {
+    <script src="~/js/drafts.js" asp-append-version="true"></script>
+}

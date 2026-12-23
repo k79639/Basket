@@ -52,6 +52,7 @@ Identity tables, Groups, DataProtectionKeys, Bills, BillMembers, BillItems, Item
 - Tests for the house filter are in Basket.Web.Test. Every new house table must get a filter and a test.
 - Demo data lives in the group Demo House. It is created only in Development with Demo:Seed and removed with Demo:Remove. Remove it before real use.
 - Only people who are BillMember of a finalized bill can see it. Read bills through IBillService.
+- House member lists for the UI come from IHouseMemberService (explicit GroupId filter; no ApplicationUser query filter).
 
 ## Status
 Done:
@@ -74,5 +75,6 @@ Done:
 - Added Basket.Core `BillCalculator` (per-item/member totals, unsplit items, receipt-tax/unallocated handling) with xUnit tests.
 - Added `IBillDraftService`/`BillDraftService` (payer-only draft CRUD, validation, BillCalculator recalculation/shares rewrite) with Basket.Web.Test coverage; registered scoped service + `TimeProvider.System`.
 - Extended draft service with splits/receipt numbers/finalize (`SetEvenSplitAsync`, `SetUnitSplitAsync`, `ClearSplitAsync`, `SplitRemainingEvenlyAsync`, `SetReceiptNumbersAsync`, `FinalizeAsync`) and `DraftBill.Check`; added Basket.Web.Test coverage incl. end-to-end demo finalize.
+- Downloaded Stitch screen `screens/review-scanned-items/ReviewScannedItems.html` (screenshot unavailable from Stitch). Added Start-a-bill (`/Drafts/New`) and draft items (`/Drafts/{id}`) pages, `IHouseMemberService`, `DraftPresenter` VMs/text, Money-tab drafts/start entry, and related tests/theme/icons.
 Next:
 - Balance summary/settle-up signals and real List page.

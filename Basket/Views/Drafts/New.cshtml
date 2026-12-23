@@ -1,0 +1,86 @@
+@model Basket.Controllers.NewDraftVm
+@{
+    ViewData["Title"] = "Start a bill";
+}
+
+<div class="d-flex align-items-center justify-content-between gap-2">
+    <a class="app-back-link" asp-controller="Home" asp-action="Index" aria-label="Back">
+        <span class="material-symbols-outlined" aria-hidden="true" style="font-size: 20px;">arrow_back</span>
+    </a>
+    <h1 class="app-h2 text-center flex-grow-1 mb-0">Start a bill</h1>
+    <div style="width: 44px; height: 44px;" aria-hidden="true"></div>
+</div>
+
+<form asp-action="New" method="post" class="d-flex flex-column gap-3">
+    @Html.AntiForgeryToken()
+
+    @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+    {
+        <div class="app-banner app-banner-off" role="alert">
+            <div class="app-banner-icon">
+                <span class="material-symbols-outlined" aria-hidden="true">warning</span>
+            </div>
+            <div>
+                <p class="app-banner-title">Could not start the bill</p>
+                <p class="app-banner-detail">@Model.ErrorMessage</p>
+            </div>
+        </div>
+    }
+
+    <section class="app-card p-4 d-flex flex-column gap-3" aria-label="Bill details">
+        <div>
+            <label class="form-label" for="StoreName">Store name</label>
+            <input class="form-control" id="StoreName" name="StoreName" type="text" value="@Model.StoreName" required maxlength="100" autocomplete="off" />
+        </div>
+
+        <div>
+            <label class="form-label" for="PurchasedOn">Date</label>
+            <input class="form-control" id="PurchasedOn" name="PurchasedOn" type="date"
+                   value="@Model.PurchasedOn.ToString("yyyy-MM-dd")"
+                   max="@Model.MaxDate.ToString("yyyy-MM-dd")"
+                   data-default-date="@Model.PurchasedOn.ToString("yyyy-MM-dd")" />
+        </div>
+    </section>
+
+    <section class="app-card p-4 d-flex flex-column gap-3" aria-labelledby="who-was-home">
+        <div>
+            <h2 id="who-was-home" class="app-h2">Who was home?</h2>
+            <p class="app-body mb-0">The people on this bill.</p>
+        </div>
+
+        <div class="d-flex flex-column">
+            @for (var i = 0; i < Model.Members.Count; i++)
+            {
+                var member = Model.Members[i];
+                <label class="d-flex align-items-center gap-3 py-2 app-member-option">
+                    <input class="form-check-input mt-0 flex-shrink-0"
+                           type="checkbox"
+                           name="SelectedMemberIds"
+                           value="@member.UserId"
+                           checked="@(member.IsSelected ? "checked" : null)"
+                           disabled="@(member.IsCurrentUser ? "disabled" : null)" />
+                    @if (member.IsCurrentUser)
+                    {
+                        <input type="hidden" name="SelectedMemberIds" value="@member.UserId" />
+                    }
+                    <span class="app-avatar flex-shrink-0" aria-hidden="true">@member.Initials</span>
+                    <span class="app-card-title">@member.Name</span>
+                    @if (member.IsCurrentUser)
+                    {
+                        <span class="app-label ms-auto">You</span>
+                    }
+                </label>
+                @if (i < Model.Members.Count - 1)
+                {
+                    <hr class="app-divider" />
+                }
+            }
+        </div>
+    </section>
+
+    <button type="submit" class="btn btn-primary w-100">Start bill</button>
+</form>
+
+@section Scripts {
+    <script src="~/js/drafts.js" asp-append-version="true"></script>
+}

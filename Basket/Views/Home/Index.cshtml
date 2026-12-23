@@ -1,11 +1,46 @@
-@model Basket.Services.MoneyTabVm
+@model Basket.Services.MoneyTabPageVm
 @{
     ViewData["Title"] = "Money";
+    var bills = Model.Bills;
 }
 
 <partial name="_HomeTabs" />
 
-@if (Model.Latest is null)
+@if (Model.CanStartBill)
+{
+    <a class="btn btn-primary w-100 d-inline-flex align-items-center justify-content-center gap-2" asp-controller="Drafts" asp-action="New">
+        <span class="material-symbols-outlined" aria-hidden="true">add</span>
+        <span>Start a bill</span>
+    </a>
+}
+
+@if (Model.Drafts.Count > 0)
+{
+    <section class="d-flex flex-column gap-2" aria-labelledby="drafts-heading">
+        <h2 id="drafts-heading" class="app-h2">Your drafts</h2>
+        <div class="app-card overflow-hidden">
+            @for (var i = 0; i < Model.Drafts.Count; i++)
+            {
+                var draft = Model.Drafts[i];
+                <a class="app-bill-link" asp-controller="Drafts" asp-action="Details" asp-route-id="@draft.BillId">
+                    <div class="px-3 py-3 px-sm-4 d-flex align-items-center justify-content-between gap-3">
+                        <div class="d-flex flex-column gap-1">
+                            <span class="app-card-title">@draft.StoreName</span>
+                            <span class="app-label">@draft.DateText · @draft.ItemsText</span>
+                        </div>
+                        <span class="material-symbols-outlined app-muted flex-shrink-0" aria-hidden="true">chevron_right</span>
+                    </div>
+                </a>
+                @if (i < Model.Drafts.Count - 1)
+                {
+                    <hr class="app-divider" />
+                }
+            }
+        </div>
+    </section>
+}
+
+@if (bills.Latest is null && Model.Drafts.Count == 0)
 {
     <section class="app-card p-4 d-flex align-items-start gap-3" aria-label="No bills yet">
         <div class="app-empty-icon">
@@ -17,11 +52,11 @@
         </div>
     </section>
 }
-else
+else if (bills.Latest is not null)
 {
     <section class="d-flex flex-column gap-2" aria-labelledby="latest-bill-heading">
         <h2 id="latest-bill-heading" class="app-h2">Latest bill</h2>
-        <a class="app-bill-link rounded-4" asp-controller="Bills" asp-action="Details" asp-route-id="@Model.Latest.BillId">
+        <a class="app-bill-link rounded-4" asp-controller="Bills" asp-action="Details" asp-route-id="@bills.Latest.BillId">
             <article class="app-card p-3 p-sm-4">
                 <div class="d-flex align-items-start justify-content-between gap-3">
                     <div class="d-flex align-items-start gap-3">
@@ -29,20 +64,20 @@ else
                             <span class="material-symbols-outlined" aria-hidden="true" style="font-size: 22px;">storefront</span>
                         </div>
                         <div class="d-flex flex-column gap-1">
-                            <h3 class="app-card-title mb-0">@Model.Latest.StoreName</h3>
-                            <p class="app-label mb-0">@Model.Latest.DateText · @Model.Latest.PayerText</p>
+                            <h3 class="app-card-title mb-0">@bills.Latest.StoreName</h3>
+                            <p class="app-label mb-0">@bills.Latest.DateText · @bills.Latest.PayerText</p>
                         </div>
                     </div>
                     <div class="d-flex flex-column align-items-end gap-1 text-end">
-                        <span class="app-price">@Model.Latest.TotalText</span>
-                        <span class="app-label" style="color: var(--app-primary);">@Model.Latest.ShareText</span>
+                        <span class="app-price">@bills.Latest.TotalText</span>
+                        <span class="app-label" style="color: var(--app-primary);">@bills.Latest.ShareText</span>
                     </div>
                 </div>
             </article>
         </a>
     </section>
 
-    @if (Model.History.Count > 0)
+    @if (bills.History.Count > 0)
     {
         <section class="d-flex flex-column gap-2" aria-labelledby="history-heading">
             <div class="d-flex align-items-center justify-content-between gap-3">
@@ -50,9 +85,9 @@ else
                 <span class="app-label">Last 3 months</span>
             </div>
             <div class="app-card overflow-hidden">
-                @for (var i = 0; i < Model.History.Count; i++)
+                @for (var i = 0; i < bills.History.Count; i++)
                 {
-                    var bill = Model.History[i];
+                    var bill = bills.History[i];
                     <a class="app-bill-link" asp-controller="Bills" asp-action="Details" asp-route-id="@bill.BillId">
                         <div class="px-3 py-3 px-sm-4 d-flex align-items-start justify-content-between gap-3">
                             <div class="d-flex flex-column gap-1">
@@ -65,7 +100,7 @@ else
                             </div>
                         </div>
                     </a>
-                    @if (i < Model.History.Count - 1)
+                    @if (i < bills.History.Count - 1)
                     {
                         <hr class="app-divider" />
                     }
