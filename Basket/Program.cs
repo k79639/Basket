@@ -31,6 +31,8 @@ builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentGroup, HttpCurrentGroup>();
 builder.Services.AddScoped<IBillService, BillService>();
+builder.Services.AddScoped<IBillDraftService, BillDraftService>();
+builder.Services.AddSingleton(TimeProvider.System);
 
 builder.Services.AddDataProtection()
     .PersistKeysToDbContext<ApplicationDbContext>()
