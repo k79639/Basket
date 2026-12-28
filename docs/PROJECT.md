@@ -48,13 +48,14 @@ Identity tables, Groups, DataProtectionKeys, Bills, BillMembers, BillItems, Item
 - Parse money typed by users only with MoneyParser. Check a bill against its receipt with ReceiptChecker.
 - A bill is calculated only with BillCalculator. Units on each item are per member in member order, and the payer is first. Items with no units are not split yet and a bill cannot be finalized while any exist.
 - Draft bills are changed only through IBillDraftService. Only the payer can see or change a draft. A finalized bill is locked. After every change the shares are recalculated with BillCalculator.
-- A bill is finalized only through FinalizeAsync, which needs every item split, the receipt total typed, and a matching receipt (or the payer accepting the difference). Even splits use 1 unit per chosen person. Unit splits must add up to quantity times units per pack.
+- A bill is finalized only through FinalizeAsync, which needs every item split, all three receipt numbers typed, and a matching receipt (or the payer accepting the difference). Even splits use 1 unit per chosen person. Unit splits must add up to quantity times units per pack.
 - Tests for the house filter are in Basket.Web.Test. Every new house table must get a filter and a test.
 - Demo data lives in the group Demo House. It is created only in Development with Demo:Seed and removed with Demo:Remove. Remove it before real use.
 - Only people who are BillMember of a finalized bill can see it. Read bills through IBillService.
 - House member lists for the UI come from IHouseMemberService (explicit GroupId filter; no ApplicationUser query filter).
 - Money typed by users is parsed with ItemFormParser and MoneyParser.
 - Receipt numbers are typed on the Summary page and parsed with ReceiptFormParser and MoneyParser. A bill is finalized only from the Summary page.
+- All three receipt numbers (subtotal, tax, total) are required to finalize. The inputs are never prefilled with calculated numbers. Prefill is only for numbers read from the receipt by the scanner.
 - Split amounts are always calculated on the server with ItemSplitter. JavaScript only asks the preview address.
 - Some people has two styles: equal shares (default) and by units (only when the item has more than 1 unit). Equal shares save 1 unit per ticked person.
 
@@ -88,6 +89,7 @@ Done:
 - Fixed Split Item UI switching: `split.js` uses one `render()` driven by current mode, share style, and `data-total-units`, called on load, mode/style changes, and `pageshow`, with null guards and try/catch around preview fetch; `Split.cshtml` always renders style buttons and uses `hidden` attributes matching server state (also on error), plus `asp-append-version="true"` on all local layout/Split assets and `[hidden]` CSS support.
 - Fixed the gap under `.app-action-bar` in `theme.css`: added `--app-nav-height` and `--app-action-height` on `:root`, made the bottom nav use `--app-nav-height`, placed the action bar flush with the nav at `bottom: var(--app-nav-height)` with a solid page background and thin top border, and gave `.app-main` bottom padding for the action bar plus the nav.
 - Downloaded Stitch screen `screens/bill-summary-payer/BillSummaryPayer.html`. Added Bill Summary page (`GET /Drafts/{id}/Summary`) with the receipt check form (`POST /Drafts/{id}/Summary/Receipt`), unsplit items list, blockers, mismatch acceptance, confirmation dialog and `POST /Drafts/{id}/Finalize`, plus `ReceiptFormParser`, `SummaryPresenter`, `summary.js`, theme styles, a Summary button on Draft Details, and the notice banner on Bill Detail; added `ReceiptFormParserTests` and `SummaryPresenterTests`.
+- Made all three receipt numbers required: `ReceiptFormParser` reports a blank error per key, `SummaryPresenter` adds `SubtotalHint`/`TaxHint`/`TotalHint` and the new blocker, `DraftPresenter.BuildBanner` takes a `summaryPage` flag for the "not checked" detail, `BillDraftService.FinalizeAsync` requires all three numbers and no longer fills subtotal/tax from the calculation, and `Summary.cshtml` marks the inputs required with calculated hints; updated `ReceiptFormParserTests`, `SummaryPresenterTests` and `BillDraftSplitTests`.
 
 Next:
 - Balance summary/settle-up signals and real List page.

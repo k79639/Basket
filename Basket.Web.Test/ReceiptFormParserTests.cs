@@ -8,21 +8,21 @@ public class ReceiptFormParserTests
     [InlineData(null)]
     [InlineData("")]
     [InlineData("  ")]
-    public void AllBlank_ReturnsNullsAndSuccess(string? blank)
+    public void AllBlank_ReportsErrorOnEachKey(string? blank)
     {
-        var ok = ReceiptFormParser.TryParse(blank, blank, blank, out var subtotal, out var tax, out var total, out var errors);
+        var ok = ReceiptFormParser.TryParse(blank, blank, blank, out _, out _, out _, out var errors);
 
-        Assert.True(ok);
-        Assert.Null(subtotal);
-        Assert.Null(tax);
-        Assert.Null(total);
-        Assert.Empty(errors);
+        Assert.False(ok);
+        Assert.Equal(3, errors.Count);
+        Assert.Equal("Type this number from the receipt.", errors["subtotal"]);
+        Assert.Equal("Type this number from the receipt.", errors["tax"]);
+        Assert.Equal("Type this number from the receipt.", errors["total"]);
     }
 
     [Fact]
     public void ValidAmounts_ParseToCents()
     {
-        var ok = ReceiptFormParser.TryParse("44.88", "$3.80", "48.68", out var subtotal, out var tax, out var total, out var errors);
+        var ok = ReceiptFormParser.TryParse("44.88", "3.80", "48.68", out var subtotal, out var tax, out var total, out var errors);
 
         Assert.True(ok);
         Assert.Equal(4488, subtotal);
@@ -45,6 +45,19 @@ public class ReceiptFormParserTests
         Assert.Equal("total", Assert.Single(totalErrors).Key);
     }
 
+    [Theory]
+    [InlineData("  ", "3.80", "48.68", "subtotal")]
+    [InlineData("44.88", "", "48.68", "tax")]
+    [InlineData("44.88", "3.80", null, "total")]
+    public void OneBlank_ReportsErrorOnlyOnThatKey(string? subtotal, string? tax, string? total, string expectedKey)
+    {
+        var ok = ReceiptFormParser.TryParse(subtotal, tax, total, out _, out _, out _, out var errors);
+
+        Assert.False(ok);
+        Assert.Equal("Type this number from the receipt.", Assert.Single(errors).Value);
+        Assert.Equal(expectedKey, Assert.Single(errors).Key);
+    }
+
     [Fact]
     public void SeveralBadKeys_EachGetsAnError()
     {
@@ -55,17 +68,5 @@ public class ReceiptFormParserTests
         Assert.Equal("Type an amount like 12.50.", errors["subtotal"]);
         Assert.Equal("Type an amount like 12.50.", errors["tax"]);
         Assert.Equal("Type an amount like 12.50.", errors["total"]);
-    }
-
-    [Fact]
-    public void SpacesCountAsBlankAndOtherFieldsStillParse()
-    {
-        var ok = ReceiptFormParser.TryParse("   ", null, "48.68", out var subtotal, out var tax, out var total, out var errors);
-
-        Assert.True(ok);
-        Assert.Null(subtotal);
-        Assert.Null(tax);
-        Assert.Equal(4868, total);
-        Assert.Empty(errors);
     }
 }

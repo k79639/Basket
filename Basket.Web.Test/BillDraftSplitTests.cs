@@ -137,13 +137,24 @@ public class BillDraftSplitTests
         Assert.Equal("Split every item before finishing.", (await service.FinalizeAsync("user-a-b", draftId, false)).Error);
 
         await service.SetEvenSplitAsync("user-a-b", draftId, itemId, new[] { "user-a-b", "user-a-a" });
-        Assert.Equal("Type the receipt total first.", (await service.FinalizeAsync("user-a-b", draftId, false)).Error);
+        Assert.Equal("Type the receipt subtotal, tax and total first.", (await service.FinalizeAsync("user-a-b", draftId, false)).Error);
+
+        await service.SetReceiptNumbersAsync("user-a-b", draftId, null, 130, 1130);
+        Assert.Equal("Type the receipt subtotal, tax and total first.", (await service.FinalizeAsync("user-a-b", draftId, false)).Error);
+
+        await service.SetReceiptNumbersAsync("user-a-b", draftId, 1000, null, 1130);
+        Assert.Equal("Type the receipt subtotal, tax and total first.", (await service.FinalizeAsync("user-a-b", draftId, false)).Error);
+
+        await service.SetReceiptNumbersAsync("user-a-b", draftId, 1000, 130, null);
+        Assert.Equal("Type the receipt subtotal, tax and total first.", (await service.FinalizeAsync("user-a-b", draftId, false)).Error);
 
         await service.SetReceiptNumbersAsync("user-a-b", draftId, 1000, 999, 1999);
         Assert.Equal("The bill does not match the receipt.", (await service.FinalizeAsync("user-a-b", draftId, false)).Error);
 
         var mismatchOk = await service.FinalizeAsync("user-a-b", draftId, true);
         Assert.Equal(DraftStatus.Ok, mismatchOk.Status);
+        Assert.Equal(1000, mismatchOk.Value!.ReceiptSubtotalCents);
+        Assert.Equal(999, mismatchOk.Value.ReceiptTaxCents);
 
         Assert.Equal(DraftStatus.Locked, (await service.AddItemAsync("user-a-b", draftId, new NewItem("X", null, 1, 1, 100, false))).Status);
         Assert.Equal(DraftStatus.Locked, (await service.SetReceiptNumbersAsync("user-a-b", draftId, 1, 1, 2)).Status);

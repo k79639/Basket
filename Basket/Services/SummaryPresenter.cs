@@ -48,19 +48,23 @@ public static class SummaryPresenter
             blockers.Add("Split every item first.");
         }
 
-        if (bill.ReceiptTotalCents is null)
+        if (bill.ReceiptSubtotalCents is null || bill.ReceiptTaxCents is null || bill.ReceiptTotalCents is null)
         {
-            blockers.Add("Type the receipt total.");
+            blockers.Add("Type the receipt subtotal, tax and total.");
         }
+
+        var itemsText = MoneyFormat.Dollars(bill.Calc.ItemsCents);
+        var taxText = MoneyFormat.Dollars(bill.Calc.TaxCents);
+        var totalText = MoneyFormat.Dollars(bill.Calc.GrandTotalCents);
 
         return new SummaryVm(
             bill.BillId,
             bill.StoreName,
             DraftPresenter.BuildHeaderLine(bill),
-            DraftPresenter.BuildBanner(bill),
-            MoneyFormat.Dollars(bill.Calc.ItemsCents),
-            MoneyFormat.Dollars(bill.Calc.TaxCents),
-            MoneyFormat.Dollars(bill.Calc.GrandTotalCents),
+            DraftPresenter.BuildBanner(bill, summaryPage: true),
+            itemsText,
+            taxText,
+            totalText,
             people,
             MoneyFormat.Dollars(bill.Calc.OwedToPayerCents) + " total owed to you",
             unsplit,
@@ -69,7 +73,10 @@ public static class SummaryPresenter
             bill.Check.Status == ReceiptCheckStatus.Off,
             InputText(subtotalInput, bill.ReceiptSubtotalCents),
             InputText(taxInput, bill.ReceiptTaxCents),
-            InputText(totalInput, bill.ReceiptTotalCents));
+            InputText(totalInput, bill.ReceiptTotalCents),
+            "We calculated " + itemsText,
+            "We calculated " + taxText,
+            "We calculated " + totalText);
     }
 
     private static string InputText(string? typed, int? saved)

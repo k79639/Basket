@@ -100,8 +100,10 @@
                    inputmode="decimal"
                    value="@Model.SubtotalInput"
                    autocomplete="off"
+                   required
                    aria-invalid="@(subtotalError is null ? null : "true")"
-                   aria-describedby="@(subtotalError is null ? "receipt-help" : "receipt-help subtotal-error")" />
+                   aria-describedby="@(subtotalError is null ? "subtotal-hint receipt-help" : "subtotal-hint subtotal-error receipt-help")" />
+            <p class="app-help-text" id="subtotal-hint">@Model.SubtotalHint</p>
             @if (subtotalError is not null)
             {
                 <p class="app-field-error" id="subtotal-error">@subtotalError</p>
@@ -117,8 +119,10 @@
                    inputmode="decimal"
                    value="@Model.TaxInput"
                    autocomplete="off"
+                   required
                    aria-invalid="@(taxError is null ? null : "true")"
-                   aria-describedby="@(taxError is null ? "receipt-help" : "receipt-help tax-error")" />
+                   aria-describedby="@(taxError is null ? "tax-hint receipt-help" : "tax-hint tax-error receipt-help")" />
+            <p class="app-help-text" id="tax-hint">@Model.TaxHint</p>
             @if (taxError is not null)
             {
                 <p class="app-field-error" id="tax-error">@taxError</p>
@@ -134,15 +138,17 @@
                    inputmode="decimal"
                    value="@Model.TotalInput"
                    autocomplete="off"
+                   required
                    aria-invalid="@(totalError is null ? null : "true")"
-                   aria-describedby="@(totalError is null ? "receipt-help" : "receipt-help total-error")" />
+                   aria-describedby="@(totalError is null ? "total-hint receipt-help" : "total-hint total-error receipt-help")" />
+            <p class="app-help-text" id="total-hint">@Model.TotalHint</p>
             @if (totalError is not null)
             {
                 <p class="app-field-error" id="total-error">@totalError</p>
             }
         </div>
 
-        <p class="app-help-text mb-0" id="receipt-help">The three numbers printed at the bottom of the receipt. The tax is shared over the H items.</p>
+        <p class="app-help-text mb-0" id="receipt-help">Type the three numbers printed at the bottom of the receipt. The tax is shared over the H items.</p>
 
         <button type="submit" class="btn btn-primary w-100">Check receipt</button>
     </form>

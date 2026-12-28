@@ -28,4 +28,7 @@ public sealed record SummaryVm(
     bool NeedsAcceptance,
     string SubtotalInput,
     string TaxInput,
-    string TotalInput);
+    string TotalInput,
+    string SubtotalHint,
+    string TaxHint,
+    string TotalHint);

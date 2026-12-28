@@ -26,6 +26,9 @@ public class SummaryPresenterTests
         Assert.Equal("44.88", vm.SubtotalInput);
         Assert.Equal("3.80", vm.TaxInput);
         Assert.Equal("48.68", vm.TotalInput);
+        Assert.Equal("We calculated $44.88", vm.SubtotalHint);
+        Assert.Equal("We calculated $3.80", vm.TaxHint);
+        Assert.Equal("We calculated $48.68", vm.TotalHint);
 
         Assert.Equal(4, vm.People.Count);
         Assert.Equal("Maya (Your share)", vm.People[0].Name);
@@ -50,14 +53,34 @@ public class SummaryPresenterTests
     }
 
     [Fact]
-    public void MissingReceiptTotal_AddsBlocker()
+    public void MissingOneReceiptNumber_AddsBlocker()
     {
         var bill = BuildDemoBill(receiptTotal: null);
         var vm = SummaryPresenter.Build(bill);
 
-        Assert.Equal(new[] { "Type the receipt total." }, vm.Blockers);
+        Assert.Equal(new[] { "Type the receipt subtotal, tax and total." }, vm.Blockers);
         Assert.False(vm.CanFinalize);
+        Assert.Equal("44.88", vm.SubtotalInput);
+        Assert.Equal("3.80", vm.TaxInput);
         Assert.Equal("", vm.TotalInput);
+    }
+
+    [Fact]
+    public void NoSavedReceiptNumbers_InputsEmptyAndSummaryBannerDetail()
+    {
+        var bill = BuildBill(DemoItems(), null, null, null, "Metro", new[] { "Maya", "Alex", "Jordan", "Sam" });
+        var vm = SummaryPresenter.Build(bill);
+
+        Assert.Equal("", vm.SubtotalInput);
+        Assert.Equal("", vm.TaxInput);
+        Assert.Equal("", vm.TotalInput);
+        Assert.Equal("neutral", vm.Banner.State);
+        Assert.Equal("Type the numbers from the receipt below", vm.Banner.Detail);
+        Assert.Equal("We calculated $44.88", vm.SubtotalHint);
+        Assert.Equal("We calculated $3.80", vm.TaxHint);
+        Assert.Equal("We calculated $48.68", vm.TotalHint);
+        Assert.Contains("Type the receipt subtotal, tax and total.", vm.Blockers);
+        Assert.False(vm.CanFinalize);
     }
 
     [Fact]
@@ -81,7 +104,7 @@ public class SummaryPresenterTests
     {
         var bill = BuildBill(
             new[] { Item(1, "Oat Milk 2L", 549, false, 1, 1, new[] { 1 }, true) },
-            549, null, 549,
+            549, 0, 549,
             memberNames: new[] { "Maya" });
         var vm = SummaryPresenter.Build(bill);
 
@@ -96,7 +119,7 @@ public class SummaryPresenterTests
         var bill = BuildBill(Array.Empty<DraftItem>(), null, null, null);
         var vm = SummaryPresenter.Build(bill);
 
-        Assert.Equal(new[] { "Add at least one item.", "Type the receipt total." }, vm.Blockers);
+        Assert.Equal(new[] { "Add at least one item.", "Type the receipt subtotal, tax and total." }, vm.Blockers);
         Assert.False(vm.CanFinalize);
     }
 

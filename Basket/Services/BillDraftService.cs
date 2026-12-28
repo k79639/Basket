@@ -439,9 +439,9 @@ public class BillDraftService(ApplicationDbContext db, ICurrentGroup currentGrou
             return DraftResult<DraftBill>.Invalid("Split every item before finishing.");
         }
 
-        if (!bill.ReceiptTotalCents.HasValue)
+        if (!bill.ReceiptSubtotalCents.HasValue || !bill.ReceiptTaxCents.HasValue || !bill.ReceiptTotalCents.HasValue)
         {
-            return DraftResult<DraftBill>.Invalid("Type the receipt total first.");
+            return DraftResult<DraftBill>.Invalid("Type the receipt subtotal, tax and total first.");
         }
 
         var check = ReceiptChecker.Check(
@@ -461,8 +461,6 @@ public class BillDraftService(ApplicationDbContext db, ICurrentGroup currentGrou
             return DraftResult<DraftBill>.Invalid("Internal check failed.");
         }
 
-        bill.ReceiptSubtotalCents ??= calc.ItemsCents;
-        bill.ReceiptTaxCents ??= calc.TaxCents;
         bill.Status = BillStatus.Finalized;
         bill.FinalizedAt = timeProvider.GetUtcNow();
 

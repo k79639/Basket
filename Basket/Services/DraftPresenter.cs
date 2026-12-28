@@ -51,17 +51,17 @@ public static class DraftPresenter
         return $"{bill.StoreName} · {FormatDate(bill.PurchasedOn)} · {FormatItemCount(bill.Items.Count)} · {peopleText}";
     }
 
-    internal static BannerVm BuildBanner(DraftBill bill)
+    internal static BannerVm BuildBanner(DraftBill bill, bool summaryPage = false)
     {
         var check = bill.Check;
         var calculated = MoneyFormat.Dollars(check.ExpectedTotalCents);
 
         if (check.Status == ReceiptCheckStatus.NotChecked)
         {
-            return new BannerVm(
-                "neutral",
-                "Receipt not checked yet",
-                $"Calculated {calculated} · type the receipt numbers on the summary");
+            var detail = summaryPage
+                ? "Type the numbers from the receipt below"
+                : $"Calculated {calculated} · type the receipt numbers on the summary";
+            return new BannerVm("neutral", "Receipt not checked yet", detail);
         }
 
         if (check.Status == ReceiptCheckStatus.Matches)

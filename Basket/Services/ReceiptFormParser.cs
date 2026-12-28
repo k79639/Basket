@@ -8,9 +8,9 @@ public static class ReceiptFormParser
         string? subtotal,
         string? tax,
         string? total,
-        out int? subtotalCents,
-        out int? taxCents,
-        out int? totalCents,
+        out int subtotalCents,
+        out int taxCents,
+        out int totalCents,
         out Dictionary<string, string> errors)
     {
         errors = new Dictionary<string, string>();
@@ -20,17 +20,18 @@ public static class ReceiptFormParser
         return errors.Count == 0;
     }
 
-    private static int? ParseOne(string? text, string key, Dictionary<string, string> errors)
+    private static int ParseOne(string? text, string key, Dictionary<string, string> errors)
     {
         if (string.IsNullOrWhiteSpace(text))
         {
-            return null;
+            errors[key] = "Type this number from the receipt.";
+            return 0;
         }
 
         if (!MoneyParser.TryParseCents(text, out var cents))
         {
             errors[key] = "Type an amount like 12.50.";
-            return null;
+            return 0;
         }
 
         return cents;
