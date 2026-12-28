@@ -395,7 +395,7 @@ public class DraftsController(
     }
 
     [HttpGet("/Drafts/{id:int}/Split/{itemId:int}")]
-    public async Task<IActionResult> SplitItem(int id, int itemId, string? mode = null, string? style = null, string? error = null)
+    public async Task<IActionResult> SplitItem(int id, int itemId, string? mode = null, string? style = null)
     {
         var userId = CurrentUserId();
         if (userId is null)
@@ -419,7 +419,7 @@ public class DraftsController(
             return NotFound();
         }
 
-        var vm = SplitPresenter.Build(draft.Value, itemId, userId, mode, style, error);
+        var vm = SplitPresenter.Build(draft.Value, itemId, userId, SplitPresenter.CleanMode(mode), SplitPresenter.CleanStyle(style));
         if (vm is null)
         {
             return NotFound();
@@ -549,7 +549,7 @@ public class DraftsController(
             return SplitInvalid(draft.Value, itemId, userId, mode, style, result.Error ?? "Could not save the split.");
         }
 
-        var next = draft.Value.Items.OrderBy(i => i.Position).FirstOrDefault(i => i.ItemId > itemId);
+        var next = SplitPresenter.NextByPosition(draft.Value.Items, itemId);
         if (next is not null)
         {
             return RedirectToAction(nameof(SplitItem), new { id, itemId = next.ItemId });

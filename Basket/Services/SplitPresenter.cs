@@ -5,6 +5,24 @@ namespace Basket.Services;
 
 public static class SplitPresenter
 {
+    public static string? CleanMode(string? mode) => mode is "one" or "some" or "everyone" ? mode : null;
+
+    public static string? CleanStyle(string? style) => style is "equal" or "units" ? style : null;
+
+    public static DraftItem? NextByPosition(IReadOnlyList<DraftItem> items, int itemId)
+    {
+        var ordered = items.OrderBy(i => i.Position).ToArray();
+        for (var i = 0; i < ordered.Length; i++)
+        {
+            if (ordered[i].ItemId == itemId)
+            {
+                return i + 1 < ordered.Length ? ordered[i + 1] : null;
+            }
+        }
+
+        return null;
+    }
+
     public static SplitItemVm? Build(DraftBill bill, int itemId, string currentUserId, string? modeOverride = null, string? styleOverride = null, string? error = null)
     {
         var index = -1;
@@ -24,8 +42,8 @@ public static class SplitPresenter
 
         var item = bill.Items[index];
         var totalUnits = item.Quantity * item.UnitsPerPack;
-        var mode = string.IsNullOrWhiteSpace(modeOverride) ? DetectMode(item, bill.Members.Count) : modeOverride;
-        var shareStyle = ResolveShareStyle(item, totalUnits, mode, styleOverride);
+        var mode = CleanMode(modeOverride) ?? DetectMode(item, bill.Members.Count);
+        var shareStyle = ResolveShareStyle(item, totalUnits, mode, CleanStyle(styleOverride));
 
         int[] displayUnits;
         if (mode == "everyone" && !item.IsSplit)

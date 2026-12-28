@@ -228,6 +228,61 @@ public class SplitPresenterTests
         Assert.Equal("Give out all 2 units.", requireAll.Message);
     }
 
+    [Theory]
+    [InlineData("one", "one")]
+    [InlineData("some", "some")]
+    [InlineData("everyone", "everyone")]
+    [InlineData(null, null)]
+    [InlineData("", null)]
+    [InlineData("ONE", null)]
+    [InlineData(" one", null)]
+    [InlineData("every", null)]
+    public void CleanMode_OnlyExactAllowedValues(string? input, string? expected)
+    {
+        Assert.Equal(expected, SplitPresenter.CleanMode(input));
+    }
+
+    [Theory]
+    [InlineData("equal", "equal")]
+    [InlineData("units", "units")]
+    [InlineData(null, null)]
+    [InlineData("", null)]
+    [InlineData("UNITS", null)]
+    [InlineData(" equal", null)]
+    [InlineData("other", null)]
+    public void CleanStyle_OnlyExactAllowedValues(string? input, string? expected)
+    {
+        Assert.Equal(expected, SplitPresenter.CleanStyle(input));
+    }
+
+    [Fact]
+    public void Build_InvalidModeOrStyleOverride_IsIgnored()
+    {
+        var bill = BuildBillWithOatMilk2L();
+
+        var vm = SplitPresenter.Build(bill, 7, "maya", "ONE", "UNITS");
+
+        Assert.NotNull(vm);
+        Assert.Equal("everyone", vm!.Mode);
+        Assert.Equal("equal", vm.ShareStyle);
+    }
+
+    [Fact]
+    public void NextByPosition_UsesPositionOrder_NotItemId()
+    {
+        var items = new[]
+        {
+            new DraftItem(30, 3, "Third", null, 1, 1, 100, false, [], 0, false),
+            new DraftItem(10, 2, "Second", null, 1, 1, 100, false, [], 0, false),
+            new DraftItem(20, 1, "First", null, 1, 1, 100, false, [], 0, false)
+        };
+
+        Assert.Equal(10, SplitPresenter.NextByPosition(items, 20)?.ItemId);
+        Assert.Equal(30, SplitPresenter.NextByPosition(items, 10)?.ItemId);
+        Assert.Null(SplitPresenter.NextByPosition(items, 30));
+        Assert.Null(SplitPresenter.NextByPosition(items, 999));
+    }
+
     private static DraftBill BuildBillWithOatMilk2L()
     {
         var bill = BuildDemoBill();
