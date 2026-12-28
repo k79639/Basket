@@ -360,6 +360,261 @@ public class DraftsController(
         return RedirectToAction(nameof(Details), new { id });
     }
 
+    [HttpGet("/Drafts/{id:int}/Split")]
+    public async Task<IActionResult> Split(int id)
+    {
+        var userId = CurrentUserId();
+        if (userId is null)
+        {
+            return Challenge();
+        }
+
+        var draft = await draftService.GetDraftAsync(userId, id);
+        if (draft.Status == DraftStatus.NotFound)
+        {
+            return NotFound();
+        }
+
+        if (draft.Status == DraftStatus.Locked)
+        {
+            return RedirectToAction("Details", "Bills", new { id });
+        }
+
+        if (draft.Status != DraftStatus.Ok || draft.Value is null)
+        {
+            return NotFound();
+        }
+
+        if (draft.Value.Items.Count == 0)
+        {
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        var next = draft.Value.Items.FirstOrDefault(i => !i.IsSplit) ?? draft.Value.Items[0];
+        return RedirectToAction(nameof(SplitItem), new { id, itemId = next.ItemId });
+    }
+
+    [HttpGet("/Drafts/{id:int}/Split/{itemId:int}")]
+    public async Task<IActionResult> SplitItem(int id, int itemId, string? mode = null, string? error = null)
+    {
+        var userId = CurrentUserId();
+        if (userId is null)
+        {
+            return Challenge();
+        }
+
+        var draft = await draftService.GetDraftAsync(userId, id);
+        if (draft.Status == DraftStatus.NotFound)
+        {
+            return NotFound();
+        }
+
+        if (draft.Status == DraftStatus.Locked)
+        {
+            return RedirectToAction("Details", "Bills", new { id });
+        }
+
+        if (draft.Status != DraftStatus.Ok || draft.Value is null)
+        {
+            return NotFound();
+        }
+
+        var vm = SplitPresenter.Build(draft.Value, itemId, userId, mode, error);
+        if (vm is null)
+        {
+            return NotFound();
+        }
+
+        return View("Split", vm);
+    }
+
+    [HttpPost("/Drafts/{id:int}/Split/{itemId:int}")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SplitItem(int id, int itemId, SplitFormInput input)
+    {
+        var userId = CurrentUserId();
+        if (userId is null)
+        {
+            return Challenge();
+        }
+
+        var draft = await draftService.GetDraftAsync(userId, id);
+        if (draft.Status == DraftStatus.NotFound)
+        {
+            return NotFound();
+        }
+
+        if (draft.Status == DraftStatus.Locked)
+        {
+            return RedirectToAction("Details", "Bills", new { id });
+        }
+
+        if (draft.Status != DraftStatus.Ok || draft.Value is null)
+        {
+            return NotFound();
+        }
+
+        var current = draft.Value.Items.FirstOrDefault(i => i.ItemId == itemId);
+        if (current is null)
+        {
+            return NotFound();
+        }
+
+        DraftResult<bool> result;
+        var mode = input.Mode ?? string.Empty;
+        if (string.Equals(mode, "everyone", StringComparison.Ordinal))
+        {
+            result = await draftService.SetEvenSplitAsync(userId, id, itemId, draft.Value.Members.Select(m => m.UserId).ToList());
+        }
+        else if (string.Equals(mode, "one", StringComparison.Ordinal))
+        {
+            if (string.IsNullOrWhiteSpace(input.SelectedUserId))
+            {
+                return SplitInvalid(draft.Value, itemId, userId, "one", "Pick who this item is for.");
+            }
+
+            result = await draftService.SetEvenSplitAsync(userId, id, itemId, new[] { input.SelectedUserId });
+        }
+        else if (string.Equals(mode, "some", StringComparison.Ordinal))
+        {
+            var totalUnits = current.Quantity * current.UnitsPerPack;
+            if (totalUnits == 1)
+            {
+                var selected = (input.SelectedIds ?? new List<string>()).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.Ordinal).ToList();
+                result = await draftService.SetEvenSplitAsync(userId, id, itemId, selected);
+            }
+            else
+            {
+                var units = new Dictionary<string, int>(StringComparer.Ordinal);
+                foreach (var member in draft.Value.Members)
+                {
+                    var value = 0;
+                    if (input.Units is not null && input.Units.TryGetValue(member.UserId, out var raw))
+                    {
+                        value = raw;
+                    }
+
+                    units[member.UserId] = value;
+                }
+
+                result = await draftService.SetUnitSplitAsync(userId, id, itemId, units);
+            }
+        }
+        else
+        {
+            return SplitInvalid(draft.Value, itemId, userId, mode, "Pick how to split this item.");
+        }
+
+        if (result.Status == DraftStatus.NotFound)
+        {
+            return NotFound();
+        }
+
+        if (result.Status == DraftStatus.Locked)
+        {
+            return RedirectToAction("Details", "Bills", new { id });
+        }
+
+        if (result.Status == DraftStatus.Invalid)
+        {
+            return SplitInvalid(draft.Value, itemId, userId, mode, result.Error ?? "Could not save the split.");
+        }
+
+        var next = draft.Value.Items.OrderBy(i => i.Position).FirstOrDefault(i => i.ItemId > itemId);
+        if (next is not null)
+        {
+            return RedirectToAction(nameof(SplitItem), new { id, itemId = next.ItemId });
+        }
+
+        return RedirectToAction("Summary", new { id });
+    }
+
+    [HttpPost("/Drafts/{id:int}/Split/{itemId:int}/Preview")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SplitPreview(int id, int itemId, [FromBody] SplitPreviewRequest? request)
+    {
+        var userId = CurrentUserId();
+        if (userId is null)
+        {
+            return Challenge();
+        }
+
+        if (request is null || request.Units is null)
+        {
+            return BadRequest();
+        }
+
+        var draft = await draftService.GetDraftAsync(userId, id);
+        if (draft.Status == DraftStatus.NotFound)
+        {
+            return NotFound();
+        }
+
+        if (draft.Status == DraftStatus.Locked)
+        {
+            return NotFound();
+        }
+
+        if (draft.Status != DraftStatus.Ok || draft.Value is null)
+        {
+            return NotFound();
+        }
+
+        var preview = SplitPresenter.Preview(draft.Value, itemId, request, userId);
+        if (preview is null)
+        {
+            return NotFound();
+        }
+
+        return Json(preview);
+    }
+
+    [HttpPost("/Drafts/{id:int}/SplitRest")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SplitRest(int id)
+    {
+        var userId = CurrentUserId();
+        if (userId is null)
+        {
+            return Challenge();
+        }
+
+        var result = await draftService.SplitRemainingEvenlyAsync(userId, id);
+        if (result.Status == DraftStatus.NotFound)
+        {
+            return NotFound();
+        }
+
+        if (result.Status == DraftStatus.Locked)
+        {
+            return RedirectToAction("Details", "Bills", new { id });
+        }
+
+        if (result.Status == DraftStatus.Invalid)
+        {
+            TempData["SplitNotice"] = result.Error ?? "Could not split the rest.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        var count = result.Value;
+        TempData["SplitNotice"] = count == 0
+            ? "No items were left to split"
+            : count == 1 ? "1 item split evenly" : count.ToString(CultureInfo.InvariantCulture) + " items split evenly";
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    private IActionResult SplitInvalid(DraftBill bill, int itemId, string userId, string mode, string error)
+    {
+        var vm = SplitPresenter.Build(bill, itemId, userId, mode, error);
+        if (vm is null)
+        {
+            return NotFound();
+        }
+
+        Response.StatusCode = StatusCodes.Status200OK;
+        return View("Split", vm);
+    }
+
     private static ItemFormVm BuildItemFormVm(int billId, bool isEdit, int? itemId, ItemFormInput input, Dictionary<string, string> errors, string? topError, bool isSplit)
     {
         return new ItemFormVm
@@ -439,4 +694,12 @@ public sealed class ItemFormVm
 
     public string Title => IsEdit ? "Edit item" : "Add item";
     public string FormAction => IsEdit ? "EditItem" : "NewItem";
+}
+
+public sealed class SplitFormInput
+{
+    public string? Mode { get; set; }
+    public string? SelectedUserId { get; set; }
+    public List<string>? SelectedIds { get; set; }
+    public Dictionary<string, int>? Units { get; set; }
 }

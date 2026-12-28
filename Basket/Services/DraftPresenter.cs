@@ -89,7 +89,7 @@ public static class DraftPresenter
         return new BannerVm("off", "Does not match the receipt", offDetail);
     }
 
-    private static string BuildQtyText(int quantity, int unitsPerPack)
+    internal static string BuildQtyText(int quantity, int unitsPerPack)
     {
         if (unitsPerPack == 1)
         {

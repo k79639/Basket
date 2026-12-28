@@ -23,6 +23,18 @@
     <div style="width: 44px; height: 44px;" aria-hidden="true"></div>
 </div>
 
+@if (TempData["SplitNotice"] is string splitNotice && !string.IsNullOrWhiteSpace(splitNotice))
+{
+    <div class="app-banner app-banner-ok" role="status">
+        <div class="app-banner-icon">
+            <span class="material-symbols-outlined" aria-hidden="true">check_circle</span>
+        </div>
+        <div>
+            <p class="app-banner-title">@splitNotice</p>
+        </div>
+    </div>
+}
+
 <section class="@bannerClass" aria-label="Receipt check">
     <div class="app-banner-icon">
         <span class="material-symbols-outlined" aria-hidden="true">@bannerIcon</span>

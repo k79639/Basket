@@ -1,0 +1,170 @@
+@model Basket.Services.SplitItemVm
+@using System.Globalization
+@{
+    ViewData["Title"] = "Split item";
+    var backToDraft = Model.PreviousItemId is null;
+    var backAction = backToDraft ? "Details" : "SplitItem";
+    var backItemId = backToDraft ? (int?)null : Model.PreviousItemId;
+    var isLast = Model.NextItemId is null;
+    var nextLabel = isLast ? "Done" : $"Next item ({Model.Index + 1} of {Model.Count})";
+    var showUnits = Model.TotalUnits > 1;
+    var showStepperMode = string.Equals(Model.Mode, "some", StringComparison.Ordinal) && showUnits;
+    var assignedText = showStepperMode
+        ? Model.People.Sum(p => p.Units).ToString(CultureInfo.InvariantCulture) + " / " + Model.TotalUnits.ToString(CultureInfo.InvariantCulture) + " assigned"
+        : string.Empty;
+}
+
+<div class="d-flex align-items-center justify-content-between gap-2">
+    <a class="app-back-link"
+       asp-controller="Drafts"
+       asp-action="@backAction"
+       asp-route-id="@Model.BillId"
+       asp-route-itemId="@backItemId"
+       aria-label="Back">
+        <span class="material-symbols-outlined" aria-hidden="true" style="font-size: 20px;">arrow_back</span>
+    </a>
+    <div class="text-center flex-grow-1">
+        <h1 class="app-h2 mb-0">Split item</h1>
+        <p class="app-label mb-0">Item @Model.Index of @Model.Count</p>
+    </div>
+    <div style="width: 44px; height: 44px;" aria-hidden="true"></div>
+</div>
+
+<section class="app-card p-4 d-flex flex-column gap-3" aria-label="Item">
+    <div class="d-flex align-items-start justify-content-between gap-3">
+        <div class="d-flex flex-column gap-1">
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <h2 class="app-card-title mb-0">@Model.Name</h2>
+                @if (Model.HasHst)
+                {
+                    <span class="app-badge-h" title="Has HST" aria-label="Has HST">H</span>
+                }
+            </div>
+            <p class="app-label mb-0">@Model.QtyText</p>
+            <p class="app-label mb-0">@Model.HstText</p>
+        </div>
+        <div class="text-end d-flex flex-column gap-1">
+            <span class="app-price">@Model.PriceText</span>
+            <span class="app-label">@Model.TotalWithTaxText</span>
+        </div>
+    </div>
+    <div>
+        <a class="app-split-item-link" asp-controller="Drafts" asp-action="EditItem" asp-route-id="@Model.BillId" asp-route-itemId="@Model.ItemId">Edit item</a>
+    </div>
+</section>
+
+<form id="split-form"
+      asp-controller="Drafts"
+      asp-action="SplitItem"
+      asp-route-id="@Model.BillId"
+      asp-route-itemId="@Model.ItemId"
+      method="post"
+      class="d-flex flex-column gap-3"
+      data-preview-url="@Url.Action("SplitPreview", "Drafts", new { id = Model.BillId, itemId = Model.ItemId })"
+      data-total-units="@Model.TotalUnits">
+    @Html.AntiForgeryToken()
+
+    <section class="d-flex flex-column gap-2" aria-labelledby="who-sharing">
+        <h2 id="who-sharing" class="app-h2">Who is sharing this?</h2>
+
+        <div class="app-mode" role="radiogroup" aria-label="Split mode">
+            <label class="app-mode-option">
+                <input type="radio" name="Mode" value="one" @(Model.Mode == "one" ? "checked" : null) data-mode-input />
+                <span class="app-mode-button">Just one person</span>
+            </label>
+            <label class="app-mode-option">
+                <input type="radio" name="Mode" value="some" @(Model.Mode == "some" ? "checked" : null) data-mode-input />
+                <span class="app-mode-button">Some people</span>
+            </label>
+            <label class="app-mode-option">
+                <input type="radio" name="Mode" value="everyone" @(Model.Mode == "everyone" ? "checked" : null) data-mode-input />
+                <span class="app-mode-button">Everyone</span>
+            </label>
+        </div>
+    </section>
+
+    <section class="d-flex flex-column gap-2" aria-labelledby="people-heading">
+        <div class="d-flex align-items-center justify-content-between gap-2">
+            <h2 id="people-heading" class="app-h2">People</h2>
+            <p class="app-label mb-0" id="split-assigned" aria-live="polite">@(showStepperMode ? assignedText : string.Empty)</p>
+        </div>
+        @if (showStepperMode)
+        {
+            <p class="app-label mb-0">Split by units (@Model.TotalUnits)</p>
+        }
+
+        <div class="app-card overflow-hidden">
+            @foreach (var person in Model.People)
+            {
+                <div class="app-person" data-person-row data-user-id="@person.UserId">
+                    <div class="app-person-main">
+                        <span class="app-avatar @(person.Units > 0 || Model.Mode == "everyone" ? "app-avatar-active" : string.Empty)" aria-hidden="true" data-person-avatar>@person.Initials</span>
+                        <div class="min-w-0">
+                            <p class="app-person-name">@(person.Name + (person.IsYou ? " (You)" : string.Empty))</p>
+                            <p class="app-person-amount" data-amount-for="@person.UserId">@person.AmountText</p>
+                        </div>
+                    </div>
+
+                    <div data-control="one" class="@(Model.Mode == "one" ? string.Empty : "d-none")">
+                        <input class="app-choice-input"
+                               type="radio"
+                               name="SelectedUserId"
+                               value="@person.UserId"
+                               aria-label="Only @person.Name"
+                               @(person.Units > 0 ? "checked" : null)
+                               data-one-input />
+                    </div>
+
+                    <div data-control="some-check" class="@((Model.Mode == "some" && !showUnits) ? string.Empty : "d-none")">
+                        <input class="app-choice-input"
+                               type="checkbox"
+                               name="SelectedIds"
+                               value="@person.UserId"
+                               aria-label="Include @person.Name"
+                               @(person.Units > 0 ? "checked" : null)
+                               data-some-check />
+                    </div>
+
+                    <div data-control="some-stepper" class="@(showStepperMode ? string.Empty : "d-none")">
+                        <div class="app-stepper">
+                            <button type="button" class="app-stepper-btn" data-stepper-minus aria-label="Fewer for @person.Name">
+                                <span class="material-symbols-outlined" aria-hidden="true" style="font-size:18px;">remove</span>
+                            </button>
+                            <span class="app-stepper-value" data-stepper-value>@person.Units</span>
+                            <button type="button" class="app-stepper-btn" data-stepper-plus aria-label="More for @person.Name">
+                                <span class="material-symbols-outlined" aria-hidden="true" style="font-size:18px;">add</span>
+                            </button>
+                            <input type="hidden" name="Units[@person.UserId]" value="@person.Units" data-stepper-input />
+                        </div>
+                    </div>
+
+                    <div data-control="everyone" class="@(Model.Mode == "everyone" ? string.Empty : "d-none")" aria-hidden="true" style="width:44px;height:44px;"></div>
+                </div>
+            }
+        </div>
+
+        <p class="app-field-error mb-0" id="split-error" role="alert">@Model.Error</p>
+    </section>
+
+    <div class="app-action-bar">
+        <button type="submit" class="btn btn-primary w-100" id="split-next">@nextLabel</button>
+    </div>
+</form>
+
+<button type="button" class="app-link-button align-self-start" data-split-rest-open>Split all the rest evenly</button>
+
+<dialog class="app-dialog" id="split-rest-dialog" aria-labelledby="split-rest-title">
+    <h2 id="split-rest-title" class="app-h2 mb-2">Split the rest evenly?</h2>
+    <p class="app-body mb-4">Split all items that are not split yet evenly among everyone?</p>
+    <div class="d-flex justify-content-end gap-2">
+        <button type="button" class="btn btn-outline-secondary" data-split-rest-cancel>Cancel</button>
+        <form asp-action="SplitRest" asp-route-id="@Model.BillId" method="post" class="m-0">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-primary">Split the rest</button>
+        </form>
+    </div>
+</dialog>
+
+@section Scripts {
+    <script src="~/js/split.js" asp-append-version="true"></script>
+}

@@ -54,6 +54,7 @@ Identity tables, Groups, DataProtectionKeys, Bills, BillMembers, BillItems, Item
 - Only people who are BillMember of a finalized bill can see it. Read bills through IBillService.
 - House member lists for the UI come from IHouseMemberService (explicit GroupId filter; no ApplicationUser query filter).
 - Money typed by users is parsed with ItemFormParser and MoneyParser.
+- Split amounts are always calculated on the server with ItemSplitter. JavaScript only asks the preview address.
 
 ## Status
 Done:
@@ -79,5 +80,6 @@ Done:
 - Downloaded Stitch screen `screens/review-scanned-items/ReviewScannedItems.html` (screenshot unavailable from Stitch). Added Start-a-bill (`/Drafts/New`) and draft items (`/Drafts/{id}`) pages, `IHouseMemberService`, `DraftPresenter` VMs/text, Money-tab drafts/start entry, and related tests/theme/icons.
 - Downloaded Stitch screen `screens/add-missing-item/AddMissingItem.html` (screenshot unavailable). Added Add/Edit draft item pages (`/Drafts/{id}/Items/New`, `/Drafts/{id}/Items/{itemId}`) with delete dialog, `MoneyFormat.Plain`, `ItemFormParser` (+tests), and form styling/JS updates.
 - Fixed Add/Edit item form: Quantity/Units per pack show real values (`1` in add mode, real values in edit including `1`), no optional labels/placeholders; invalid re-post keeps typed values; dark-mode outline buttons use normal text/border contrast; HST checkbox row padding aligned with inputs.
+- Downloaded Stitch screen `screens/split-item/SplitItem.html` (screenshot unavailable). Added Split Item page (`/Drafts/{id}/Split`, `/Drafts/{id}/Split/{itemId}`) with mode buttons, people list, steppers, live preview, SplitRest, `SplitPresenter` (+tests), and `split.js`.
 Next:
 - Balance summary/settle-up signals and real List page.
