@@ -18,6 +18,7 @@ public class ApplicationDbContext(
     public DbSet<BillMember> BillMembers => Set<BillMember>();
     public DbSet<BillItem> BillItems => Set<BillItem>();
     public DbSet<ItemShare> ItemShares => Set<ItemShare>();
+    public DbSet<Payment> Payments => Set<Payment>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -86,10 +87,31 @@ public class ApplicationDbContext(
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
+        builder.Entity<Payment>(entity =>
+        {
+            entity.ToTable(t => t.HasCheckConstraint("CK_Payments_Cents_Positive", "\"Cents\" > 0"));
+            entity.Property(p => p.IdempotencyKey).IsRequired().HasMaxLength(64);
+            entity.HasIndex(p => new { p.GroupId, p.CreatedAt });
+            entity.HasIndex(p => new { p.ToUserId, p.IdempotencyKey }).IsUnique();
+            entity.HasOne(p => p.Group)
+                .WithMany()
+                .HasForeignKey(p => p.GroupId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(p => p.FromUser)
+                .WithMany()
+                .HasForeignKey(p => p.FromUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(p => p.ToUser)
+                .WithMany()
+                .HasForeignKey(p => p.ToUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
         builder.Entity<Group>().HasQueryFilter(g => CurrentGroupId != null && g.Id == CurrentGroupId);
         builder.Entity<Bill>().HasQueryFilter(b => CurrentGroupId != null && b.GroupId == CurrentGroupId);
         builder.Entity<BillMember>().HasQueryFilter(m => CurrentGroupId != null && m.Bill.GroupId == CurrentGroupId);
         builder.Entity<BillItem>().HasQueryFilter(i => CurrentGroupId != null && i.Bill.GroupId == CurrentGroupId);
         builder.Entity<ItemShare>().HasQueryFilter(s => CurrentGroupId != null && s.BillItem.Bill.GroupId == CurrentGroupId);
+        builder.Entity<Payment>().HasQueryFilter(p => CurrentGroupId != null && p.GroupId == CurrentGroupId);
     }
 }

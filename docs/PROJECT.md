@@ -29,14 +29,14 @@ A web app for people in a shared house to split grocery bills and share a grocer
 - Public registration is closed. Later, people sign up with an invite code made by the admin, and the code puts them in a house.
 - The admin has no house. Only the admin sees the Admin tab and the admin pages.
 - Every query for house data must be filtered by the user's group id.
-- House data is protected by EF query filters on Group, Bill, BillMember, BillItem and ItemShare. A user with no house sees nothing. Code that needs all houses (admin pages only) must call IgnoreQueryFilters() on purpose and say why in a comment.
+- House data is protected by EF query filters on Group, Bill, BillMember, BillItem, ItemShare and Payment. A user with no house sees nothing. Code that needs all houses (admin pages only) must call IgnoreQueryFilters() on purpose and say why in a comment.
 - ApplicationUser has no filter. Any list of people must filter by GroupId in the query.
 - Do not use Find or FindAsync for house data (it may skip the filters). Use FirstOrDefaultAsync.
 - A user's house is read when they log in. After the admin changes a user's house, that user must log out and log in again.
 - A test user can be created in Development only, from the TestUser:Email and TestUser:Password secrets. Delete it before real use.
 
 ## Database tables
-Identity tables, Groups, DataProtectionKeys, Bills, BillMembers, BillItems, ItemShares. After every migration the owner runs the row level security SQL in Supabase.
+Identity tables, Groups, DataProtectionKeys, Bills, BillMembers, BillItems, ItemShares, Payments. After every migration the owner runs the row level security SQL in Supabase.
 
 ## Working rules
 - Small steps. One screen or one feature per task.
@@ -50,6 +50,7 @@ Identity tables, Groups, DataProtectionKeys, Bills, BillMembers, BillItems, Item
 - Draft bills are changed only through IBillDraftService. Only the payer can see or change a draft. A finalized bill is locked. After every change the shares are recalculated with BillCalculator.
 - A bill is finalized only through FinalizeAsync, which needs every item split, all three receipt numbers typed, and a matching receipt (or the payer accepting the difference). Even splits use 1 unit per chosen person. Unit splits must add up to quantity times units per pack.
 - Balances between people are calculated only with BalanceCalculator, pair by pair (no chain netting). Debts come from finalized bills: the payer is the creditor and each other member with a share is a debtor for their total. Payments are separate records, recorded by the person who received the money.
+- Settle Up debts come from all finalized bills (no date limit). Payments are rows in Payments, recorded only by the receiver, never above what is owed, with a one time key. Undo works for 24 hours and keeps the row. A person only sees balances and payments that involve themselves. Read and write settle data only through ISettleService.
 - Tests for the house filter are in Basket.Web.Test. Every new house table must get a filter and a test.
 - Demo data lives in the group Demo House. It is created only in Development with Demo:Seed and removed with Demo:Remove. Remove it before real use.
 - Only people who are BillMember of a finalized bill can see it. Read bills through IBillService.
@@ -93,6 +94,7 @@ Done:
 - Made all three receipt numbers required: `ReceiptFormParser` reports a blank error per key, `SummaryPresenter` adds `SubtotalHint`/`TaxHint`/`TotalHint` and the new blocker, `DraftPresenter.BuildBanner` takes a `summaryPage` flag for the "not checked" detail, `BillDraftService.FinalizeAsync` requires all three numbers and no longer fills subtotal/tax from the calculation, and `Summary.cshtml` marks the inputs required with calculated hints; updated `ReceiptFormParserTests`, `SummaryPresenterTests` and `BillDraftSplitTests`.
 - Added Basket.Core `BalanceCalculator` with `Debt`, `Payment`, `PairBalance` and `UserBalance` records (pair-by-pair netting, stable ordering, input validation, int overflow checks) and `BalanceCalculatorTests` covering the demo bills, netting, payments, validation, order stability and a fixed-seed invariant loop.
 - Split page safety fixes: removed the unused `error` query parameter from GET `/Drafts/{id}/Split/{itemId}`, restricted `mode` and `style` to exact allowed values via `SplitPresenter.CleanMode`/`CleanStyle`, changed the POST next-item lookup to `SplitPresenter.NextByPosition`, and added tests in `SplitPresenterTests`.
+- Added Payments entity, check constraint, indexes, query filter and `AddPayments` migration (not applied); registered scoped `ISettleService`/`SettleService` with overview, idempotent payment recording and 24-hour undo; extended `HouseFilterTests` and added `SettleServiceTests`.
 
 Next:
 - Balance summary/settle-up signals and real List page.

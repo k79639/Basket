@@ -20,6 +20,7 @@ public class HouseFilterTests
         Assert.Equal(new[] { "user-1" }, await context.BillMembers.Select(x => x.UserId).ToArrayAsync());
         Assert.Equal(new[] { 1 }, await context.BillItems.Select(x => x.Id).ToArrayAsync());
         Assert.Equal(new[] { "user-1" }, await context.ItemShares.Select(x => x.UserId).ToArrayAsync());
+        Assert.Equal(new[] { 1 }, await context.Payments.Select(x => x.Id).ToArrayAsync());
     }
 
     [Fact]
@@ -34,6 +35,7 @@ public class HouseFilterTests
         Assert.Equal(new[] { "user-2" }, await context.BillMembers.Select(x => x.UserId).ToArrayAsync());
         Assert.Equal(new[] { 2 }, await context.BillItems.Select(x => x.Id).ToArrayAsync());
         Assert.Equal(new[] { "user-2" }, await context.ItemShares.Select(x => x.UserId).ToArrayAsync());
+        Assert.Equal(new[] { 2 }, await context.Payments.Select(x => x.Id).ToArrayAsync());
     }
 
     [Fact]
@@ -48,6 +50,7 @@ public class HouseFilterTests
         Assert.Empty(await context.BillMembers.ToListAsync());
         Assert.Empty(await context.BillItems.ToListAsync());
         Assert.Empty(await context.ItemShares.ToListAsync());
+        Assert.Empty(await context.Payments.ToListAsync());
     }
 
     [Fact]
@@ -62,6 +65,7 @@ public class HouseFilterTests
         Assert.Equal(new[] { "user-1", "user-2" }, (await context.BillMembers.IgnoreQueryFilters().Select(x => x.UserId).ToListAsync()).OrderBy(x => x).ToArray());
         Assert.Equal(new[] { 1, 2 }, (await context.BillItems.IgnoreQueryFilters().Select(x => x.Id).ToListAsync()).OrderBy(x => x).ToArray());
         Assert.Equal(new[] { "user-1", "user-2" }, (await context.ItemShares.IgnoreQueryFilters().Select(x => x.UserId).ToListAsync()).OrderBy(x => x).ToArray());
+        Assert.Equal(new[] { 1, 2 }, (await context.Payments.IgnoreQueryFilters().Select(x => x.Id).ToListAsync()).OrderBy(x => x).ToArray());
     }
 
     [Fact]
@@ -178,6 +182,27 @@ public class HouseFilterTests
             context.BillMembers.AddRange(member1, member2);
             context.BillItems.AddRange(item1, item2);
             context.ItemShares.AddRange(share1, share2);
+            context.Payments.AddRange(
+                new Payment
+                {
+                    Id = 1,
+                    GroupId = 1,
+                    FromUserId = "user-1",
+                    ToUserId = "user-1",
+                    Cents = 100,
+                    CreatedAt = new DateTimeOffset(2026, 1, 3, 12, 0, 0, TimeSpan.Zero),
+                    IdempotencyKey = "key-group-1"
+                },
+                new Payment
+                {
+                    Id = 2,
+                    GroupId = 2,
+                    FromUserId = "user-2",
+                    ToUserId = "user-2",
+                    Cents = 200,
+                    CreatedAt = new DateTimeOffset(2026, 1, 4, 12, 0, 0, TimeSpan.Zero),
+                    IdempotencyKey = "key-group-2"
+                });
 
             await context.SaveChangesAsync();
         }
