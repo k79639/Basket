@@ -126,7 +126,10 @@ else
 @if (Model.HasItems)
 {
     <div class="app-action-bar">
-        <a class="btn btn-primary w-100" href="/Drafts/@Model.BillId/Split">Split items</a>
+        <div class="d-flex gap-2 w-100">
+            <a class="btn btn-primary flex-grow-1" href="/Drafts/@Model.BillId/Split">Split items</a>
+            <a class="btn btn-outline-secondary flex-shrink-0 px-3" href="/Drafts/@Model.BillId/Summary">Summary</a>
+        </div>
     </div>
 }
 

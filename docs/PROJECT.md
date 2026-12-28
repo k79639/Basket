@@ -54,6 +54,7 @@ Identity tables, Groups, DataProtectionKeys, Bills, BillMembers, BillItems, Item
 - Only people who are BillMember of a finalized bill can see it. Read bills through IBillService.
 - House member lists for the UI come from IHouseMemberService (explicit GroupId filter; no ApplicationUser query filter).
 - Money typed by users is parsed with ItemFormParser and MoneyParser.
+- Receipt numbers are typed on the Summary page and parsed with ReceiptFormParser and MoneyParser. A bill is finalized only from the Summary page.
 - Split amounts are always calculated on the server with ItemSplitter. JavaScript only asks the preview address.
 - Some people has two styles: equal shares (default) and by units (only when the item has more than 1 unit). Equal shares save 1 unit per ticked person.
 
@@ -86,9 +87,9 @@ Done:
 - Added Equal shares style to "Some people" on the Split Item page (checkboxes, SetEvenSplitAsync) alongside "By units" steppers; `SplitItemVm.ShareStyle`, `styleOverride` on `SplitPresenter.Build`, style from the query string on GET `/Drafts/{id}/Split/{itemId}` and `input.ShareStyle` on POST, JS/style switching, and `SplitPresenterTests` additions.
 - Fixed Split Item UI switching: `split.js` uses one `render()` driven by current mode, share style, and `data-total-units`, called on load, mode/style changes, and `pageshow`, with null guards and try/catch around preview fetch; `Split.cshtml` always renders style buttons and uses `hidden` attributes matching server state (also on error), plus `asp-append-version="true"` on all local layout/Split assets and `[hidden]` CSS support.
 - Fixed the gap under `.app-action-bar` in `theme.css`: added `--app-nav-height` and `--app-action-height` on `:root`, made the bottom nav use `--app-nav-height`, placed the action bar flush with the nav at `bottom: var(--app-nav-height)` with a solid page background and thin top border, and gave `.app-main` bottom padding for the action bar plus the nav.
+- Downloaded Stitch screen `screens/bill-summary-payer/BillSummaryPayer.html`. Added Bill Summary page (`GET /Drafts/{id}/Summary`) with the receipt check form (`POST /Drafts/{id}/Summary/Receipt`), unsplit items list, blockers, mismatch acceptance, confirmation dialog and `POST /Drafts/{id}/Finalize`, plus `ReceiptFormParser`, `SummaryPresenter`, `summary.js`, theme styles, a Summary button on Draft Details, and the notice banner on Bill Detail; added `ReceiptFormParserTests` and `SummaryPresenterTests`.
 
 Next:
 - Balance summary/settle-up signals and real List page.
-- Bill Summary page (GET /Drafts/{id}/Summary) with the receipt numbers form, the receipt check, the unsplit items list and the Finalize button. The Done button on the last split item already redirects there and shows a 404 until it is built.
 
 Placeholders: List, Settle up and Admin are still "Coming soon".

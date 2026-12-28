@@ -632,6 +632,141 @@ public class DraftsController(
         return RedirectToAction(nameof(Details), new { id });
     }
 
+    [HttpGet("/Drafts/{id:int}/Summary")]
+    public async Task<IActionResult> Summary(int id)
+    {
+        var userId = CurrentUserId();
+        if (userId is null)
+        {
+            return Challenge();
+        }
+
+        var result = await draftService.GetDraftAsync(userId, id);
+        if (result.Status == DraftStatus.NotFound)
+        {
+            return NotFound();
+        }
+
+        if (result.Status == DraftStatus.Locked)
+        {
+            return RedirectToAction("Details", "Bills", new { id });
+        }
+
+        if (result.Status != DraftStatus.Ok || result.Value is null)
+        {
+            return NotFound();
+        }
+
+        return SummaryView(result.Value);
+    }
+
+    [HttpPost("/Drafts/{id:int}/Summary/Receipt")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdateReceipt(int id, string? subtotal, string? tax, string? total)
+    {
+        var userId = CurrentUserId();
+        if (userId is null)
+        {
+            return Challenge();
+        }
+
+        var draft = await draftService.GetDraftAsync(userId, id);
+        if (draft.Status == DraftStatus.NotFound)
+        {
+            return NotFound();
+        }
+
+        if (draft.Status == DraftStatus.Locked)
+        {
+            return RedirectToAction("Details", "Bills", new { id });
+        }
+
+        if (draft.Status != DraftStatus.Ok || draft.Value is null)
+        {
+            return NotFound();
+        }
+
+        if (!ReceiptFormParser.TryParse(subtotal, tax, total, out var subtotalCents, out var taxCents, out var totalCents, out var errors))
+        {
+            ViewData["ReceiptErrors"] = errors;
+            return SummaryView(draft.Value, subtotal, tax, total);
+        }
+
+        var result = await draftService.SetReceiptNumbersAsync(userId, id, subtotalCents, taxCents, totalCents);
+        if (result.Status == DraftStatus.NotFound)
+        {
+            return NotFound();
+        }
+
+        if (result.Status == DraftStatus.Locked)
+        {
+            return RedirectToAction("Details", "Bills", new { id });
+        }
+
+        if (result.Status == DraftStatus.Invalid)
+        {
+            ViewData["SummaryError"] = result.Error ?? "Could not save the receipt numbers.";
+            return SummaryView(draft.Value, subtotal, tax, total);
+        }
+
+        TempData["Notice"] = "Receipt numbers saved.";
+        return RedirectToAction(nameof(Summary), new { id });
+    }
+
+    [HttpPost("/Drafts/{id:int}/Finalize")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Finalize(int id, bool acceptMismatch = false)
+    {
+        var userId = CurrentUserId();
+        if (userId is null)
+        {
+            return Challenge();
+        }
+
+        var result = await draftService.FinalizeAsync(userId, id, acceptMismatch);
+        if (result.Status == DraftStatus.NotFound)
+        {
+            return NotFound();
+        }
+
+        if (result.Status == DraftStatus.Locked)
+        {
+            return RedirectToAction("Details", "Bills", new { id });
+        }
+
+        if (result.Status == DraftStatus.Invalid)
+        {
+            var draft = await draftService.GetDraftAsync(userId, id);
+            if (draft.Status == DraftStatus.NotFound)
+            {
+                return NotFound();
+            }
+
+            if (draft.Status == DraftStatus.Locked)
+            {
+                return RedirectToAction("Details", "Bills", new { id });
+            }
+
+            if (draft.Status != DraftStatus.Ok || draft.Value is null)
+            {
+                return NotFound();
+            }
+
+            ViewData["SummaryError"] = result.Error ?? "Could not finalize the bill.";
+            ViewData["AcceptMismatch"] = acceptMismatch;
+            return SummaryView(draft.Value);
+        }
+
+        TempData["Notice"] = "Bill finalized. Everyone on it can see it now.";
+        return RedirectToAction("Details", "Bills", new { id });
+    }
+
+    private IActionResult SummaryView(DraftBill bill, string? subtotalInput = null, string? taxInput = null, string? totalInput = null)
+    {
+        ViewData["HstPercentText"] = bill.HstPercent.ToString("0.##", CultureInfo.InvariantCulture);
+        return View("Summary", SummaryPresenter.Build(bill, subtotalInput, taxInput, totalInput));
+    }
+
     private IActionResult SplitInvalid(DraftBill bill, int itemId, string userId, string mode, string shareStyle, string error)
     {
         var vm = SplitPresenter.Build(bill, itemId, userId, mode, shareStyle, error);

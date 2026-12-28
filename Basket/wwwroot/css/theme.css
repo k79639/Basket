@@ -685,6 +685,14 @@ h3,
   min-height: 48px;
 }
 
+.app-action-bar .btn:disabled {
+  background-color: var(--app-surface-container-high);
+  border-color: var(--app-border);
+  color: var(--app-muted);
+  opacity: 1;
+  cursor: not-allowed;
+}
+
 .app-outline-button {
   min-height: 48px;
   border-radius: var(--app-radius-control);
@@ -823,6 +831,7 @@ h3,
 }
 
 .btn-outline-secondary {
+  min-height: 48px;
   color: var(--app-text);
   border-color: var(--app-outline);
   background-color: transparent;
@@ -920,7 +929,11 @@ h3,
 
 .app-avatar-active {
   background-color: var(--app-primary);
-  color: #ffffff;
+  color: var(--app-primary-text);
+}
+
+.app-summary-payer-row {
+  background-color: var(--app-surface-container);
 }
 
 .app-stepper {

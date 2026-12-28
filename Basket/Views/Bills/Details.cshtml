@@ -11,6 +11,18 @@
     <div style="width: 44px; height: 44px;" aria-hidden="true"></div>
 </div>
 
+@if (TempData["Notice"] is string notice && !string.IsNullOrWhiteSpace(notice))
+{
+    <div class="app-banner app-banner-ok" role="status">
+        <div class="app-banner-icon">
+            <span class="material-symbols-outlined" aria-hidden="true">check_circle</span>
+        </div>
+        <div>
+            <p class="app-banner-title">@notice</p>
+        </div>
+    </div>
+}
+
 <section class="app-card p-4 d-flex flex-column gap-3" aria-label="Bill summary">
     <div class="d-flex flex-column gap-1">
         <p class="app-label mb-0">@Model.HeaderLine</p>

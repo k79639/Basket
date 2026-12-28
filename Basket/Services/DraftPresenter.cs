@@ -41,7 +41,7 @@ public static class DraftPresenter
             MoneyFormat.Dollars(item.LineCents));
     }
 
-    private static string BuildHeaderLine(DraftBill bill)
+    internal static string BuildHeaderLine(DraftBill bill)
     {
         var peopleCount = bill.Members.Count;
         var peopleText = peopleCount == 1
@@ -51,7 +51,7 @@ public static class DraftPresenter
         return $"{bill.StoreName} · {FormatDate(bill.PurchasedOn)} · {FormatItemCount(bill.Items.Count)} · {peopleText}";
     }
 
-    private static BannerVm BuildBanner(DraftBill bill)
+    internal static BannerVm BuildBanner(DraftBill bill)
     {
         var check = bill.Check;
         var calculated = MoneyFormat.Dollars(check.ExpectedTotalCents);

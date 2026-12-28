@@ -1,0 +1,244 @@
+@model Basket.Services.SummaryVm
+@{
+    ViewData["Title"] = "Bill summary";
+    var bannerClass = Model.Banner.State switch
+    {
+        "ok" => "app-banner app-banner-ok",
+        "off" => "app-banner app-banner-off",
+        _ => "app-banner app-banner-neutral"
+    };
+    var bannerIcon = Model.Banner.State switch
+    {
+        "ok" => "check_circle",
+        "off" => "warning",
+        _ => "receipt_long"
+    };
+    var errors = ViewData["ReceiptErrors"] as Dictionary<string, string> ?? new Dictionary<string, string>();
+    errors.TryGetValue("subtotal", out var subtotalError);
+    errors.TryGetValue("tax", out var taxError);
+    errors.TryGetValue("total", out var totalError);
+    var notice = TempData["Notice"] as string;
+    var topError = ViewData["SummaryError"] as string;
+    var acceptMismatch = ViewData["AcceptMismatch"] is true;
+    var hstPercentText = ViewData["HstPercentText"] as string ?? "13";
+}
+
+<div class="d-flex align-items-center justify-content-between gap-2">
+    <a class="app-back-link" href="/Drafts/@Model.BillId" aria-label="Back">
+        <span class="material-symbols-outlined" aria-hidden="true" style="font-size: 20px;">arrow_back</span>
+    </a>
+    <div class="text-center flex-grow-1">
+        <h1 class="app-h2 mb-0">Bill summary</h1>
+        <span class="app-chip app-chip-muted mt-1">Draft</span>
+    </div>
+    <div style="width: 44px; height: 44px;" aria-hidden="true"></div>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(notice))
+{
+    <div class="app-banner app-banner-ok" role="status">
+        <div class="app-banner-icon">
+            <span class="material-symbols-outlined" aria-hidden="true">check_circle</span>
+        </div>
+        <div>
+            <p class="app-banner-title">@notice</p>
+        </div>
+    </div>
+}
+
+@if (!string.IsNullOrWhiteSpace(topError))
+{
+    <div class="app-banner app-banner-off" role="alert">
+        <div class="app-banner-icon">
+            <span class="material-symbols-outlined" aria-hidden="true">warning</span>
+        </div>
+        <div>
+            <p class="app-banner-title">Could not finish the bill</p>
+            <p class="app-banner-detail">@topError</p>
+        </div>
+    </div>
+}
+
+<section class="app-card p-4 d-flex flex-column gap-3" aria-label="Bill total">
+    <p class="app-label mb-0">@Model.HeaderLine</p>
+    <p class="app-balance mb-0" style="font-variant-numeric: tabular-nums;">@Model.TotalText</p>
+
+    <hr class="app-divider" />
+
+    <div class="row g-3">
+        <div class="col-6 d-flex flex-column gap-1">
+            <span class="app-label">Items subtotal</span>
+            <span class="app-card-title" style="font-variant-numeric: tabular-nums;">@Model.ItemsText</span>
+        </div>
+        <div class="col-6 d-flex flex-column gap-1 align-items-end text-end">
+            <span class="app-label">Total HST (@hstPercentText%)</span>
+            <span class="app-card-title" style="font-variant-numeric: tabular-nums;">@Model.TaxText</span>
+        </div>
+    </div>
+</section>
+
+<section class="app-card p-4 d-flex flex-column gap-3" aria-label="Receipt check">
+    <div class="@bannerClass" role="status">
+        <div class="app-banner-icon">
+            <span class="material-symbols-outlined" aria-hidden="true">@bannerIcon</span>
+        </div>
+        <div>
+            <p class="app-banner-title">@Model.Banner.Title</p>
+            <p class="app-banner-detail">@Model.Banner.Detail</p>
+        </div>
+    </div>
+
+    <form asp-action="UpdateReceipt" asp-route-id="@Model.BillId" method="post" class="d-flex flex-column gap-3">
+        @Html.AntiForgeryToken()
+
+        <div>
+            <label class="form-label" for="subtotal">Subtotal</label>
+            <input class="form-control"
+                   id="subtotal"
+                   name="subtotal"
+                   type="text"
+                   inputmode="decimal"
+                   value="@Model.SubtotalInput"
+                   autocomplete="off"
+                   aria-invalid="@(subtotalError is null ? null : "true")"
+                   aria-describedby="@(subtotalError is null ? "receipt-help" : "receipt-help subtotal-error")" />
+            @if (subtotalError is not null)
+            {
+                <p class="app-field-error" id="subtotal-error">@subtotalError</p>
+            }
+        </div>
+
+        <div>
+            <label class="form-label" for="tax">Tax (HST)</label>
+            <input class="form-control"
+                   id="tax"
+                   name="tax"
+                   type="text"
+                   inputmode="decimal"
+                   value="@Model.TaxInput"
+                   autocomplete="off"
+                   aria-invalid="@(taxError is null ? null : "true")"
+                   aria-describedby="@(taxError is null ? "receipt-help" : "receipt-help tax-error")" />
+            @if (taxError is not null)
+            {
+                <p class="app-field-error" id="tax-error">@taxError</p>
+            }
+        </div>
+
+        <div>
+            <label class="form-label" for="total">Total</label>
+            <input class="form-control"
+                   id="total"
+                   name="total"
+                   type="text"
+                   inputmode="decimal"
+                   value="@Model.TotalInput"
+                   autocomplete="off"
+                   aria-invalid="@(totalError is null ? null : "true")"
+                   aria-describedby="@(totalError is null ? "receipt-help" : "receipt-help total-error")" />
+            @if (totalError is not null)
+            {
+                <p class="app-field-error" id="total-error">@totalError</p>
+            }
+        </div>
+
+        <p class="app-help-text mb-0" id="receipt-help">The three numbers printed at the bottom of the receipt. The tax is shared over the H items.</p>
+
+        <button type="submit" class="btn btn-primary w-100">Check receipt</button>
+    </form>
+</section>
+
+@if (Model.Unsplit.Count > 0)
+{
+    <section class="app-card overflow-hidden" aria-labelledby="unsplit-heading">
+        <h2 class="app-h2 px-3 pt-3 pb-2 px-sm-4 mb-0" id="unsplit-heading">Not split yet</h2>
+        <hr class="app-divider" />
+        @for (var i = 0; i < Model.Unsplit.Count; i++)
+        {
+            var row = Model.Unsplit[i];
+            <a class="app-row-link px-3 py-3 px-sm-4 d-flex align-items-center justify-content-between gap-3"
+               href="/Drafts/@Model.BillId/Split/@row.ItemId">
+                <span class="app-card-title">@row.Name</span>
+                <span class="d-inline-flex align-items-center gap-2 flex-shrink-0">
+                    <span class="app-price">@row.PriceText</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+                </span>
+            </a>
+            @if (i < Model.Unsplit.Count - 1)
+            {
+                <hr class="app-divider" />
+            }
+        }
+    </section>
+}
+
+<section class="d-flex flex-column gap-2" aria-labelledby="who-owes-heading">
+    <div class="d-flex align-items-center justify-content-between gap-3">
+        <h2 class="app-h2" id="who-owes-heading">Who owes you</h2>
+        <span class="app-label flex-shrink-0 text-end" style="color: var(--app-primary); font-variant-numeric: tabular-nums;">@Model.OwedText</span>
+    </div>
+    <div class="app-card overflow-hidden">
+        @for (var i = 0; i < Model.People.Count; i++)
+        {
+            var person = Model.People[i];
+            <div class="app-person @(person.IsPayer ? "app-summary-payer-row" : null)">
+                <div class="app-person-main">
+                    <span class="app-avatar @(person.IsPayer ? "app-avatar-active" : null) flex-shrink-0" aria-hidden="true">@person.Initials</span>
+                    <div class="d-flex flex-column" style="min-width: 0;">
+                        <span class="app-person-name">@person.Name</span>
+                        <span class="app-label">@person.HstText</span>
+                    </div>
+                </div>
+                <span class="app-card-title flex-shrink-0" style="font-variant-numeric: tabular-nums;">@person.TotalText</span>
+            </div>
+        }
+    </div>
+</section>
+
+<form id="finalize-form" asp-action="Finalize" asp-route-id="@Model.BillId" method="post" class="d-flex flex-column gap-3">
+    @Html.AntiForgeryToken()
+
+    @if (Model.Blockers.Count > 0)
+    {
+        <section class="app-card p-4 d-flex flex-column gap-2" aria-label="Before you finalize">
+            <p class="app-card-title mb-0">Before you finalize:</p>
+            <ul class="d-flex flex-column gap-2 list-unstyled mb-0">
+                @foreach (var blocker in Model.Blockers)
+                {
+                    <li class="app-body d-flex align-items-start gap-2">
+                        <span class="material-symbols-outlined flex-shrink-0" aria-hidden="true" style="font-size: 18px; color: var(--app-error);">warning</span>
+                        <span>@blocker</span>
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+
+    @if (Model.NeedsAcceptance)
+    {
+        <div class="form-check app-check-card">
+            <input class="form-check-input mt-0" type="checkbox" id="acceptMismatch" name="acceptMismatch" value="true" @(acceptMismatch ? "checked" : null) />
+            <label class="form-check-label app-body w-100" for="acceptMismatch">The bill does not match the receipt. I accept the difference.</label>
+        </div>
+        <input type="hidden" name="acceptMismatch" value="false" />
+    }
+
+    <dialog class="app-dialog" id="finalize-dialog" aria-labelledby="finalize-title">
+        <h2 id="finalize-title" class="app-h2 mb-2">Finalize this bill?</h2>
+        <p class="app-body mb-4">After this, the bill is locked and everyone on it can see it.</p>
+        <div class="d-flex justify-content-end gap-2">
+            <button type="button" class="btn btn-outline-secondary" data-finalize-cancel>Cancel</button>
+            <button type="submit" class="btn btn-primary">Finalize</button>
+        </div>
+    </dialog>
+
+    <a class="app-link-button d-inline-flex align-items-center align-self-start" href="/Drafts/@Model.BillId">Edit items</a>
+
+    <div class="app-action-bar">
+        <button type="submit" class="btn btn-primary w-100" id="finalize-open" disabled="@(Model.CanFinalize ? null : "disabled")">Finalize bill</button>
+    </div>
+</form>
+
+@section Scripts {
+    <script src="~/js/summary.js" asp-append-version="true"></script>
+}
