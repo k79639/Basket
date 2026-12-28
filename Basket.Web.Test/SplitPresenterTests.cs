@@ -139,6 +139,103 @@ public class SplitPresenterTests
         Assert.Null(missing);
     }
 
+    [Fact]
+    public void Build_EqualShares_ThreePeople_TwoUnits()
+    {
+        var bill = BuildBillWithOatMilk2L();
+        SetUnits(bill, 7, [1, 1, 1, 0]);
+
+        var vm = SplitPresenter.Build(bill, 7, "maya");
+
+        Assert.NotNull(vm);
+        Assert.Equal("some", vm!.Mode);
+        Assert.Equal("equal", vm.ShareStyle);
+        Assert.Equal(2, vm.TotalUnits);
+        Assert.Equal(new[] { "$1.83", "$1.83", "$1.83", "$0.00" }, vm.People.Select(p => p.AmountText).ToArray());
+    }
+
+    [Fact]
+    public void Build_EqualShares_TwoPeople_TwoUnits()
+    {
+        var bill = BuildBillWithOatMilk2L();
+        SetUnits(bill, 7, [1, 1, 0, 0]);
+
+        var vm = SplitPresenter.Build(bill, 7, "maya");
+
+        Assert.NotNull(vm);
+        Assert.Equal("some", vm!.Mode);
+        Assert.Equal("equal", vm.ShareStyle);
+        Assert.Equal(new[] { "$2.75", "$2.74", "$0.00", "$0.00" }, vm.People.Select(p => p.AmountText).ToArray());
+    }
+
+    [Fact]
+    public void Build_TwoUnitsToOnePerson_ShowsOneMode()
+    {
+        var bill = BuildBillWithOatMilk2L();
+        SetUnits(bill, 7, [2, 0, 0, 0]);
+
+        var vm = SplitPresenter.Build(bill, 7, "maya");
+
+        Assert.NotNull(vm);
+        Assert.Equal("one", vm!.Mode);
+    }
+
+    [Fact]
+    public void Build_ShareStyle_ForEvenAndUnevenUnits()
+    {
+        var bill = BuildDemoBill();
+        SetUnits(bill, 5, [4, 2, 0, 0]);
+        var units = SplitPresenter.Build(bill, 5, "maya");
+        Assert.NotNull(units);
+        Assert.Equal("some", units!.Mode);
+        Assert.Equal("units", units.ShareStyle);
+
+        SetUnits(bill, 5, [1, 1, 0, 0]);
+        var equal = SplitPresenter.Build(bill, 5, "maya");
+        Assert.NotNull(equal);
+        Assert.Equal("some", equal!.Mode);
+        Assert.Equal("equal", equal.ShareStyle);
+    }
+
+    [Fact]
+    public void Build_NotSplit_WithEqualStyleOverride_ShowsZeroes()
+    {
+        var bill = BuildBillWithOatMilk2L();
+
+        var vm = SplitPresenter.Build(bill, 7, "maya", "some", "equal");
+
+        Assert.NotNull(vm);
+        Assert.Equal("some", vm!.Mode);
+        Assert.Equal("equal", vm.ShareStyle);
+        Assert.All(vm.People, p => Assert.Equal(0, p.Units));
+        Assert.All(vm.People, p => Assert.Equal("$0.00", p.AmountText));
+    }
+
+    [Fact]
+    public void Preview_EqualShares_TwoUnits()
+    {
+        var bill = BuildBillWithOatMilk2L();
+
+        var ok = SplitPresenter.Preview(bill, 7, new SplitPreviewRequest([1, 1, 1, 0], false), "maya");
+        Assert.NotNull(ok);
+        Assert.True(ok!.Valid);
+        Assert.Equal(string.Empty, ok.Message);
+        Assert.Equal(new[] { "$1.83", "$1.83", "$1.83", "$0.00" }, ok.People.Select(p => p.AmountText).ToArray());
+
+        var requireAll = SplitPresenter.Preview(bill, 7, new SplitPreviewRequest([1, 1, 1, 0], true), "maya");
+        Assert.NotNull(requireAll);
+        Assert.False(requireAll!.Valid);
+        Assert.Equal("Give out all 2 units.", requireAll.Message);
+    }
+
+    private static DraftBill BuildBillWithOatMilk2L()
+    {
+        var bill = BuildDemoBill();
+        var items = (List<DraftItem>)bill.Items;
+        items.Add(Item(7, "Oat Milk 2L", 2, 1, 549, false, 0));
+        return bill;
+    }
+
     private static DraftBill BuildDemoBill()
     {
         var members = new List<DraftMember>

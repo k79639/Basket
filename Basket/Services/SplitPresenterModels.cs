@@ -13,6 +13,7 @@ public sealed record SplitItemVm(
     string TotalWithTaxText,
     int TotalUnits,
     string Mode,
+    string ShareStyle,
     IReadOnlyList<SplitPersonVm> People,
     int Index,
     int Count,

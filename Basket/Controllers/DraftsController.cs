@@ -395,7 +395,7 @@ public class DraftsController(
     }
 
     [HttpGet("/Drafts/{id:int}/Split/{itemId:int}")]
-    public async Task<IActionResult> SplitItem(int id, int itemId, string? mode = null, string? error = null)
+    public async Task<IActionResult> SplitItem(int id, int itemId, string? mode = null, string? style = null, string? error = null)
     {
         var userId = CurrentUserId();
         if (userId is null)
@@ -419,7 +419,7 @@ public class DraftsController(
             return NotFound();
         }
 
-        var vm = SplitPresenter.Build(draft.Value, itemId, userId, mode, error);
+        var vm = SplitPresenter.Build(draft.Value, itemId, userId, mode, style, error);
         if (vm is null)
         {
             return NotFound();
@@ -470,7 +470,7 @@ public class DraftsController(
         {
             if (string.IsNullOrWhiteSpace(input.SelectedUserId))
             {
-                return SplitInvalid(draft.Value, itemId, userId, "one", "Pick who this item is for.");
+                return SplitInvalid(draft.Value, itemId, userId, "one", "equal", "Pick who this item is for.");
             }
 
             result = await draftService.SetEvenSplitAsync(userId, id, itemId, new[] { input.SelectedUserId });
@@ -478,31 +478,59 @@ public class DraftsController(
         else if (string.Equals(mode, "some", StringComparison.Ordinal))
         {
             var totalUnits = current.Quantity * current.UnitsPerPack;
-            if (totalUnits == 1)
+            var shareStyle = (input.ShareStyle ?? string.Empty).Trim().ToLowerInvariant();
+            if (totalUnits == 1 || string.IsNullOrEmpty(shareStyle))
+            {
+                shareStyle = totalUnits == 1 ? "equal" : "units";
+            }
+
+            if (shareStyle == "equal")
             {
                 var selected = (input.SelectedIds ?? new List<string>()).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.Ordinal).ToList();
+                if (selected.Count == 0)
+                {
+                    return SplitInvalid(draft.Value, itemId, userId, "some", "equal", "Pick at least one person.");
+                }
+
                 result = await draftService.SetEvenSplitAsync(userId, id, itemId, selected);
+            }
+            else if (shareStyle == "units")
+            {
+                if (totalUnits <= 1)
+                {
+                    var selected = (input.SelectedIds ?? new List<string>()).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.Ordinal).ToList();
+                    if (selected.Count == 0)
+                    {
+                        return SplitInvalid(draft.Value, itemId, userId, "some", "equal", "Pick at least one person.");
+                    }
+
+                    result = await draftService.SetEvenSplitAsync(userId, id, itemId, selected);
+                }
+                else
+                {
+                    var units = new Dictionary<string, int>(StringComparer.Ordinal);
+                    foreach (var member in draft.Value.Members)
+                    {
+                        var value = 0;
+                        if (input.Units is not null && input.Units.TryGetValue(member.UserId, out var raw))
+                        {
+                            value = raw;
+                        }
+
+                        units[member.UserId] = value;
+                    }
+
+                    result = await draftService.SetUnitSplitAsync(userId, id, itemId, units);
+                }
             }
             else
             {
-                var units = new Dictionary<string, int>(StringComparer.Ordinal);
-                foreach (var member in draft.Value.Members)
-                {
-                    var value = 0;
-                    if (input.Units is not null && input.Units.TryGetValue(member.UserId, out var raw))
-                    {
-                        value = raw;
-                    }
-
-                    units[member.UserId] = value;
-                }
-
-                result = await draftService.SetUnitSplitAsync(userId, id, itemId, units);
+                return SplitInvalid(draft.Value, itemId, userId, "some", "equal", "Pick how to split this item.");
             }
         }
         else
         {
-            return SplitInvalid(draft.Value, itemId, userId, mode, "Pick how to split this item.");
+            return SplitInvalid(draft.Value, itemId, userId, mode, "equal", "Pick how to split this item.");
         }
 
         if (result.Status == DraftStatus.NotFound)
@@ -517,7 +545,8 @@ public class DraftsController(
 
         if (result.Status == DraftStatus.Invalid)
         {
-            return SplitInvalid(draft.Value, itemId, userId, mode, result.Error ?? "Could not save the split.");
+            var style = string.Equals(mode, "some", StringComparison.Ordinal) ? (input.ShareStyle ?? "equal") : "equal";
+            return SplitInvalid(draft.Value, itemId, userId, mode, style, result.Error ?? "Could not save the split.");
         }
 
         var next = draft.Value.Items.OrderBy(i => i.Position).FirstOrDefault(i => i.ItemId > itemId);
@@ -603,9 +632,9 @@ public class DraftsController(
         return RedirectToAction(nameof(Details), new { id });
     }
 
-    private IActionResult SplitInvalid(DraftBill bill, int itemId, string userId, string mode, string error)
+    private IActionResult SplitInvalid(DraftBill bill, int itemId, string userId, string mode, string shareStyle, string error)
     {
-        var vm = SplitPresenter.Build(bill, itemId, userId, mode, error);
+        var vm = SplitPresenter.Build(bill, itemId, userId, mode, shareStyle, error);
         if (vm is null)
         {
             return NotFound();
@@ -699,6 +728,7 @@ public sealed class ItemFormVm
 public sealed class SplitFormInput
 {
     public string? Mode { get; set; }
+    public string? ShareStyle { get; set; }
     public string? SelectedUserId { get; set; }
     public List<string>? SelectedIds { get; set; }
     public Dictionary<string, int>? Units { get; set; }

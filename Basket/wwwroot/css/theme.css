@@ -983,3 +983,38 @@ h3,
   display: inline-flex;
   align-items: center;
 }
+
+#split-form .app-action-bar {
+  margin-left: -16px;
+  margin-right: -16px;
+}
+
+#split-form {
+  padding-bottom: 8px;
+}
+
+#split-next:disabled,
+#split-next.btn:disabled {
+  background-color: var(--app-surface-container-high);
+  border-color: var(--app-outline);
+  color: var(--app-muted);
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+.app-share-style {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.app-share-style .app-mode-button {
+  min-height: 44px;
+}
+
+.app-control-spacer {
+  width: 44px;
+  height: 44px;
+}
+
+[hidden] {
+  display: none !important;
+}

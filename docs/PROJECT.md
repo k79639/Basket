@@ -55,6 +55,7 @@ Identity tables, Groups, DataProtectionKeys, Bills, BillMembers, BillItems, Item
 - House member lists for the UI come from IHouseMemberService (explicit GroupId filter; no ApplicationUser query filter).
 - Money typed by users is parsed with ItemFormParser and MoneyParser.
 - Split amounts are always calculated on the server with ItemSplitter. JavaScript only asks the preview address.
+- Some people has two styles: equal shares (default) and by units (only when the item has more than 1 unit). Equal shares save 1 unit per ticked person.
 
 ## Status
 Done:
@@ -81,5 +82,8 @@ Done:
 - Downloaded Stitch screen `screens/add-missing-item/AddMissingItem.html` (screenshot unavailable). Added Add/Edit draft item pages (`/Drafts/{id}/Items/New`, `/Drafts/{id}/Items/{itemId}`) with delete dialog, `MoneyFormat.Plain`, `ItemFormParser` (+tests), and form styling/JS updates.
 - Fixed Add/Edit item form: Quantity/Units per pack show real values (`1` in add mode, real values in edit including `1`), no optional labels/placeholders; invalid re-post keeps typed values; dark-mode outline buttons use normal text/border contrast; HST checkbox row padding aligned with inputs.
 - Downloaded Stitch screen `screens/split-item/SplitItem.html` (screenshot unavailable). Added Split Item page (`/Drafts/{id}/Split`, `/Drafts/{id}/Split/{itemId}`) with mode buttons, people list, steppers, live preview, SplitRest, `SplitPresenter` (+tests), and `split.js`.
+- Fixed Split Item page: stepper plus buttons disable at total units; disabled Next/Done uses muted non-blue styling; split message stays above sticky action bar; non-HST items show price once.
+- Added Equal shares style to "Some people" on the Split Item page (checkboxes, SetEvenSplitAsync) alongside "By units" steppers; `SplitItemVm.ShareStyle`, `styleOverride` on `SplitPresenter.Build`, controller `shareStyle` handling, JS/style switching, and `SplitPresenterTests` additions.
+- Fixed Split Item UI switching: `split.js` uses one `render()` driven by current mode, share style, and `data-total-units`, called on load, mode/style changes, and `pageshow`, with null guards and try/catch around preview fetch; `Split.cshtml` always renders style buttons and uses `hidden` attributes matching server state (also on error), plus `asp-append-version="true"` on all local layout/Split assets and `[hidden]` CSS support.
 Next:
 - Balance summary/settle-up signals and real List page.

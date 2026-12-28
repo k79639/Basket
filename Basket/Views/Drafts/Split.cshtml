@@ -8,10 +8,18 @@
     var isLast = Model.NextItemId is null;
     var nextLabel = isLast ? "Done" : $"Next item ({Model.Index + 1} of {Model.Count})";
     var showUnits = Model.TotalUnits > 1;
-    var showStepperMode = string.Equals(Model.Mode, "some", StringComparison.Ordinal) && showUnits;
-    var assignedText = showStepperMode
-        ? Model.People.Sum(p => p.Units).ToString(CultureInfo.InvariantCulture) + " / " + Model.TotalUnits.ToString(CultureInfo.InvariantCulture) + " assigned"
+    var showStyleOptions = string.Equals(Model.Mode, "some", StringComparison.Ordinal) && showUnits;
+    var isUnitsStyle = showStyleOptions && string.Equals(Model.ShareStyle, "units", StringComparison.Ordinal);
+    var isEqualStyle = string.Equals(Model.Mode, "some", StringComparison.Ordinal) && !isUnitsStyle;
+    var totalAssigned = Model.People.Sum(p => p.Units);
+    var assignedText = isUnitsStyle
+        ? totalAssigned.ToString(CultureInfo.InvariantCulture) + " / " + Model.TotalUnits.ToString(CultureInfo.InvariantCulture) + " assigned"
         : string.Empty;
+    var initialValid = string.IsNullOrEmpty(Model.Error)
+        && (Model.Mode == "everyone"
+            || (Model.Mode == "one" && totalAssigned == 1)
+            || (isEqualStyle && totalAssigned > 0)
+            || (isUnitsStyle && totalAssigned == Model.TotalUnits));
 }
 
 <div class="d-flex align-items-center justify-content-between gap-2">
@@ -45,7 +53,10 @@
         </div>
         <div class="text-end d-flex flex-column gap-1">
             <span class="app-price">@Model.PriceText</span>
-            <span class="app-label">@Model.TotalWithTaxText</span>
+            @if (Model.HasHst)
+            {
+                <span class="app-label">@Model.TotalWithTaxText</span>
+            }
         </div>
     </div>
     <div>
@@ -61,7 +72,8 @@
       method="post"
       class="d-flex flex-column gap-3"
       data-preview-url="@Url.Action("SplitPreview", "Drafts", new { id = Model.BillId, itemId = Model.ItemId })"
-      data-total-units="@Model.TotalUnits">
+      data-total-units="@Model.TotalUnits"
+      data-initially-split="@(Model.People.Any(p => p.Units > 0) ? "true" : "false")">
     @Html.AntiForgeryToken()
 
     <section class="d-flex flex-column gap-2" aria-labelledby="who-sharing">
@@ -81,17 +93,25 @@
                 <span class="app-mode-button">Everyone</span>
             </label>
         </div>
+
+        <div class="app-mode app-share-style" role="radiogroup" aria-label="Share style" data-style-options hidden="@(showStyleOptions ? null : "hidden")">
+            <label class="app-mode-option">
+                <input type="radio" name="ShareStyle" value="equal" @(isUnitsStyle ? null : "checked") data-style-input />
+                <span class="app-mode-button">Equal shares</span>
+            </label>
+            <label class="app-mode-option">
+                <input type="radio" name="ShareStyle" value="units" @(isUnitsStyle ? "checked" : null) data-style-input />
+                <span class="app-mode-button">By units</span>
+            </label>
+        </div>
     </section>
 
     <section class="d-flex flex-column gap-2" aria-labelledby="people-heading">
         <div class="d-flex align-items-center justify-content-between gap-2">
             <h2 id="people-heading" class="app-h2">People</h2>
-            <p class="app-label mb-0" id="split-assigned" aria-live="polite">@(showStepperMode ? assignedText : string.Empty)</p>
+            <p class="app-label mb-0" id="split-assigned" aria-live="polite" hidden="@(isUnitsStyle ? null : "hidden")">@assignedText</p>
         </div>
-        @if (showStepperMode)
-        {
-            <p class="app-label mb-0">Split by units (@Model.TotalUnits)</p>
-        }
+        <p class="app-label mb-0" data-units-label hidden="@(isUnitsStyle ? null : "hidden")">Split by units (@Model.TotalUnits)</p>
 
         <div class="app-card overflow-hidden">
             @foreach (var person in Model.People)
@@ -105,7 +125,7 @@
                         </div>
                     </div>
 
-                    <div data-control="one" class="@(Model.Mode == "one" ? string.Empty : "d-none")">
+                    <div data-control="one" hidden="@(Model.Mode == "one" ? null : "hidden")">
                         <input class="app-choice-input"
                                type="radio"
                                name="SelectedUserId"
@@ -115,7 +135,7 @@
                                data-one-input />
                     </div>
 
-                    <div data-control="some-check" class="@((Model.Mode == "some" && !showUnits) ? string.Empty : "d-none")">
+                    <div data-control="some-check" hidden="@(isEqualStyle ? null : "hidden")">
                         <input class="app-choice-input"
                                type="checkbox"
                                name="SelectedIds"
@@ -125,7 +145,7 @@
                                data-some-check />
                     </div>
 
-                    <div data-control="some-stepper" class="@(showStepperMode ? string.Empty : "d-none")">
+                    <div data-control="some-stepper" hidden="@(isUnitsStyle ? null : "hidden")">
                         <div class="app-stepper">
                             <button type="button" class="app-stepper-btn" data-stepper-minus aria-label="Fewer for @person.Name">
                                 <span class="material-symbols-outlined" aria-hidden="true" style="font-size:18px;">remove</span>
@@ -138,20 +158,20 @@
                         </div>
                     </div>
 
-                    <div data-control="everyone" class="@(Model.Mode == "everyone" ? string.Empty : "d-none")" aria-hidden="true" style="width:44px;height:44px;"></div>
+                    <div data-control="everyone" class="app-control-spacer" aria-hidden="true" hidden="@(Model.Mode == "everyone" ? null : "hidden")"></div>
                 </div>
             }
         </div>
 
-        <p class="app-field-error mb-0" id="split-error" role="alert">@Model.Error</p>
+        <p class="app-field-error mb-0" id="split-error" role="alert" hidden="@(string.IsNullOrEmpty(Model.Error) ? "hidden" : null)">@Model.Error</p>
     </section>
 
+    <button type="button" class="app-link-button align-self-start" data-split-rest-open>Split all the rest evenly</button>
+
     <div class="app-action-bar">
-        <button type="submit" class="btn btn-primary w-100" id="split-next">@nextLabel</button>
+        <button type="submit" class="btn btn-primary w-100" id="split-next" disabled="@(initialValid ? null : "disabled")">@nextLabel</button>
     </div>
 </form>
-
-<button type="button" class="app-link-button align-self-start" data-split-rest-open>Split all the rest evenly</button>
 
 <dialog class="app-dialog" id="split-rest-dialog" aria-labelledby="split-rest-title">
     <h2 id="split-rest-title" class="app-h2 mb-2">Split the rest evenly?</h2>

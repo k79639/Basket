@@ -5,7 +5,7 @@ namespace Basket.Services;
 
 public static class SplitPresenter
 {
-    public static SplitItemVm? Build(DraftBill bill, int itemId, string currentUserId, string? modeOverride = null, string? error = null)
+    public static SplitItemVm? Build(DraftBill bill, int itemId, string currentUserId, string? modeOverride = null, string? styleOverride = null, string? error = null)
     {
         var index = -1;
         for (var i = 0; i < bill.Items.Count; i++)
@@ -25,16 +25,30 @@ public static class SplitPresenter
         var item = bill.Items[index];
         var totalUnits = item.Quantity * item.UnitsPerPack;
         var mode = string.IsNullOrWhiteSpace(modeOverride) ? DetectMode(item, bill.Members.Count) : modeOverride;
-        var amountUnits = mode == "everyone" && !item.IsSplit
-            ? Enumerable.Repeat(1, bill.Members.Count).ToArray()
-            : item.Units;
+        var shareStyle = ResolveShareStyle(item, totalUnits, mode, styleOverride);
+
+        int[] displayUnits;
+        if (mode == "everyone" && !item.IsSplit)
+        {
+            displayUnits = Enumerable.Repeat(1, bill.Members.Count).ToArray();
+        }
+        else if (mode == "some" && shareStyle == "equal")
+        {
+            displayUnits = item.Units.Select(u => u > 0 ? 1 : 0).ToArray();
+        }
+        else
+        {
+            displayUnits = item.Units;
+        }
+
+        var amountUnits = displayUnits;
         var amounts = SplitAmounts(item.LineCents, item.TaxCents, amountUnits, bill.Members.Count);
 
         var people = new List<SplitPersonVm>(bill.Members.Count);
         for (var i = 0; i < bill.Members.Count; i++)
         {
             var member = bill.Members[i];
-            var units = i < item.Units.Length ? item.Units[i] : 0;
+            var units = i < displayUnits.Length ? displayUnits[i] : 0;
             people.Add(new SplitPersonVm(
                 member.UserId,
                 member.Name,
@@ -55,6 +69,7 @@ public static class SplitPresenter
             BuildTotalWithTaxText(item),
             totalUnits,
             mode,
+            shareStyle,
             people,
             index + 1,
             bill.Items.Count,
@@ -185,6 +200,60 @@ public static class SplitPresenter
         }
 
         return "some";
+    }
+
+    private static string ResolveShareStyle(DraftItem item, int totalUnits, string mode, string? styleOverride)
+    {
+        if (string.Equals(mode, "one", StringComparison.Ordinal))
+        {
+            return "equal";
+        }
+
+        if (string.Equals(mode, "everyone", StringComparison.Ordinal))
+        {
+            return "equal";
+        }
+
+        if (string.Equals(styleOverride, "units", StringComparison.Ordinal) && totalUnits > 1)
+        {
+            return "units";
+        }
+
+        if (string.Equals(styleOverride, "equal", StringComparison.Ordinal))
+        {
+            return "equal";
+        }
+
+        if (totalUnits <= 1)
+        {
+            return "equal";
+        }
+
+        if (item.Units.Length == 0 || item.Units.All(u => u == 0))
+        {
+            return "equal";
+        }
+
+        var first = -1;
+        for (var i = 0; i < item.Units.Length; i++)
+        {
+            var value = item.Units[i];
+            if (value <= 0)
+            {
+                continue;
+            }
+
+            if (first < 0)
+            {
+                first = value;
+            }
+            else if (value != first)
+            {
+                return "units";
+            }
+        }
+
+        return "equal";
     }
 
     private static bool IsValidUnits(int[] units)
