@@ -83,7 +83,12 @@ Done:
 - Fixed Add/Edit item form: Quantity/Units per pack show real values (`1` in add mode, real values in edit including `1`), no optional labels/placeholders; invalid re-post keeps typed values; dark-mode outline buttons use normal text/border contrast; HST checkbox row padding aligned with inputs.
 - Downloaded Stitch screen `screens/split-item/SplitItem.html` (screenshot unavailable). Added Split Item page (`/Drafts/{id}/Split`, `/Drafts/{id}/Split/{itemId}`) with mode buttons, people list, steppers, live preview, SplitRest, `SplitPresenter` (+tests), and `split.js`.
 - Fixed Split Item page: stepper plus buttons disable at total units; disabled Next/Done uses muted non-blue styling; split message stays above sticky action bar; non-HST items show price once.
-- Added Equal shares style to "Some people" on the Split Item page (checkboxes, SetEvenSplitAsync) alongside "By units" steppers; `SplitItemVm.ShareStyle`, `styleOverride` on `SplitPresenter.Build`, controller `shareStyle` handling, JS/style switching, and `SplitPresenterTests` additions.
+- Added Equal shares style to "Some people" on the Split Item page (checkboxes, SetEvenSplitAsync) alongside "By units" steppers; `SplitItemVm.ShareStyle`, `styleOverride` on `SplitPresenter.Build`, style from the query string on GET `/Drafts/{id}/Split/{itemId}` and `input.ShareStyle` on POST, JS/style switching, and `SplitPresenterTests` additions.
 - Fixed Split Item UI switching: `split.js` uses one `render()` driven by current mode, share style, and `data-total-units`, called on load, mode/style changes, and `pageshow`, with null guards and try/catch around preview fetch; `Split.cshtml` always renders style buttons and uses `hidden` attributes matching server state (also on error), plus `asp-append-version="true"` on all local layout/Split assets and `[hidden]` CSS support.
+- Fixed the gap under `.app-action-bar` in `theme.css`: added `--app-nav-height` and `--app-action-height` on `:root`, made the bottom nav use `--app-nav-height`, placed the action bar flush with the nav at `bottom: var(--app-nav-height)` with a solid page background and thin top border, and gave `.app-main` bottom padding for the action bar plus the nav.
+
 Next:
 - Balance summary/settle-up signals and real List page.
+- Bill Summary page (GET /Drafts/{id}/Summary) with the receipt numbers form, the receipt check, the unsplit items list and the Finalize button. The Done button on the last split item already redirects there and shows a 404 until it is built.
+
+Placeholders: List, Settle up and Admin are still "Coming soon".
