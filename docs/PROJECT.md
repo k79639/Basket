@@ -62,6 +62,9 @@ Identity tables, Groups, DataProtectionKeys, Bills, BillMembers, BillItems, Item
 - Split amounts are always calculated on the server with ItemSplitter. JavaScript only asks the preview address.
 - Some people has two styles: equal shares (default) and by units (only when the item has more than 1 unit). Equal shares save 1 unit per ticked person.
 
+## Grocery list
+- The house has one open list at a time. Items have a name, an optional free text quantity and one fixed category. Categories are in store order. Only the person who added an item can edit or delete it. Anyone in the house can tick items. Done closes the list and moves the unticked items to a new list. No duplicate names on an open list (ignoring case and extra spaces).
+
 ## Status
 Done:
 - Project created, Supabase connection, Groups and ApplicationUser, admin seeder, registration closed, data protection keys in the database, Docker and Vercel deploy working.
@@ -95,6 +98,9 @@ Done:
 - Made all three receipt numbers required: `ReceiptFormParser` reports a blank error per key, `SummaryPresenter` adds `SubtotalHint`/`TaxHint`/`TotalHint` and the new blocker, `DraftPresenter.BuildBanner` takes a `summaryPage` flag for the "not checked" detail, `BillDraftService.FinalizeAsync` requires all three numbers and no longer fills subtotal/tax from the calculation, and `Summary.cshtml` marks the inputs required with calculated hints; updated `ReceiptFormParserTests`, `SummaryPresenterTests` and `BillDraftSplitTests`.
 - Added Basket.Core `BalanceCalculator` with `Debt`, `Payment`, `PairBalance` and `UserBalance` records (pair-by-pair netting, stable ordering, input validation, int overflow checks) and `BalanceCalculatorTests` covering the demo bills, netting, payments, validation, order stability and a fixed-seed invariant loop.
 - Split page safety fixes: removed the unused `error` query parameter from GET `/Drafts/{id}/Split/{itemId}`, restricted `mode` and `style` to exact allowed values via `SplitPresenter.CleanMode`/`CleanStyle`, changed the POST next-item lookup to `SplitPresenter.NextByPosition`, and added tests in `SplitPresenterTests`.
+- Downloaded Stitch screen `screens/settle-up/SettleUp.html`. Added Settle Up page (`/SettleUp`) with balance card, all-settled state, settle cards with receiver-only mark-received dialogs, recent payments with undo dialogs, `SettlePresenter` (+tests), `SettleUpController` actions (idempotency key per card, MoneyParser amount validation, TempData notices/errors, redirect after POST), Money-tab balance link, and settle/balance theme styles; added `undo` icon.
+- Hardened `SettleUpController.Receive` to accept nullable inputs and reject missing payer/key before calling the settle service.
+- Added Basket.Core grocery-list rules (no EF/web): `ListCategory`/`ListCategories` (store order, display names, strict parse), `ListItemInput`/`ListItemValidator` (normalize/validate/duplicate key), and `ListLayoutBuilder` (grouped unchecked by category, checked basket, counts) with xUnit tests.
 - Added Payments entity, check constraint, indexes, query filter and `AddPayments` migration (not applied); registered scoped `ISettleService`/`SettleService` with overview, idempotent payment recording and 24-hour undo; extended `HouseFilterTests` and added `SettleServiceTests`.
 - Downloaded Stitch screen `screens/settle-up/SettleUp.html`. Added Settle Up page (`/SettleUp`) with balance card, all-settled state, settle cards with receiver-only mark-received dialogs, recent payments with undo dialogs, `SettlePresenter` (+tests), `SettleUpController` actions (idempotency key per card, MoneyParser amount validation, TempData notices/errors, redirect after POST), Money-tab balance link, and settle/balance theme styles; added `undo` icon.
 - Hardened `SettleUpController.Receive` to accept nullable inputs and reject missing payer/key before calling the settle service.
