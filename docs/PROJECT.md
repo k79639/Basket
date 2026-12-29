@@ -51,6 +51,7 @@ Identity tables, Groups, DataProtectionKeys, Bills, BillMembers, BillItems, Item
 - A bill is finalized only through FinalizeAsync, which needs every item split, all three receipt numbers typed, and a matching receipt (or the payer accepting the difference). Even splits use 1 unit per chosen person. Unit splits must add up to quantity times units per pack.
 - Balances between people are calculated only with BalanceCalculator, pair by pair (no chain netting). Debts come from finalized bills: the payer is the creditor and each other member with a share is a debtor for their total. Payments are separate records, recorded by the person who received the money.
 - Settle Up debts come from all finalized bills (no date limit). Payments are rows in Payments, recorded only by the receiver, never above what is owed, with a one time key. Undo works for 24 hours and keeps the row. A person only sees balances and payments that involve themselves. Read and write settle data only through ISettleService.
+- Settle Up shows only balances and payments that involve the logged in user. A payment is recorded by the receiver with a one time key made when the page is shown. The receiver is always the logged in user.
 - Tests for the house filter are in Basket.Web.Test. Every new house table must get a filter and a test.
 - Demo data lives in the group Demo House. It is created only in Development with Demo:Seed and removed with Demo:Remove. Remove it before real use.
 - Only people who are BillMember of a finalized bill can see it. Read bills through IBillService.
@@ -95,6 +96,8 @@ Done:
 - Added Basket.Core `BalanceCalculator` with `Debt`, `Payment`, `PairBalance` and `UserBalance` records (pair-by-pair netting, stable ordering, input validation, int overflow checks) and `BalanceCalculatorTests` covering the demo bills, netting, payments, validation, order stability and a fixed-seed invariant loop.
 - Split page safety fixes: removed the unused `error` query parameter from GET `/Drafts/{id}/Split/{itemId}`, restricted `mode` and `style` to exact allowed values via `SplitPresenter.CleanMode`/`CleanStyle`, changed the POST next-item lookup to `SplitPresenter.NextByPosition`, and added tests in `SplitPresenterTests`.
 - Added Payments entity, check constraint, indexes, query filter and `AddPayments` migration (not applied); registered scoped `ISettleService`/`SettleService` with overview, idempotent payment recording and 24-hour undo; extended `HouseFilterTests` and added `SettleServiceTests`.
+- Downloaded Stitch screen `screens/settle-up/SettleUp.html`. Added Settle Up page (`/SettleUp`) with balance card, all-settled state, settle cards with receiver-only mark-received dialogs, recent payments with undo dialogs, `SettlePresenter` (+tests), `SettleUpController` actions (idempotency key per card, MoneyParser amount validation, TempData notices/errors, redirect after POST), Money-tab balance link, and settle/balance theme styles; added `undo` icon.
+- Hardened `SettleUpController.Receive` to accept nullable inputs and reject missing payer/key before calling the settle service.
 
 Next:
 - Balance summary/settle-up signals and real List page.

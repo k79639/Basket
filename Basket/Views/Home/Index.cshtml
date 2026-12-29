@@ -6,6 +6,24 @@
 
 <partial name="_HomeTabs" />
 
+@if (Model.Balance is not null)
+{
+    <a class="app-balance-card" asp-controller="SettleUp" asp-action="Index" aria-label="Open settle up">
+        <div class="app-balance-row">
+            <p class="app-balance-label">You owe</p>
+            <p class="app-balance-amount">@Model.Balance.YouOweText</p>
+        </div>
+        <div class="app-balance-row">
+            <p class="app-balance-label">You are owed</p>
+            <p class="app-balance-amount is-owed">@Model.Balance.OwedToYouText</p>
+        </div>
+        @if (Model.Balance.AllSettled)
+        {
+            <p class="app-label mb-0">All settled up</p>
+        }
+    </a>
+}
+
 @if (Model.CanStartBill)
 {
     <a class="btn btn-primary w-100 d-inline-flex align-items-center justify-content-center gap-2" asp-controller="Drafts" asp-action="New">

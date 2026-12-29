@@ -1,8 +1,189 @@
+@model Basket.Services.SettleVm
 @{
     ViewData["Title"] = "Settle up";
+    var keys = ViewData["Keys"] as IReadOnlyDictionary<string, string> ?? new Dictionary<string, string>();
+    var notice = TempData["Notice"] as string;
+    var error = TempData["Error"] as string;
 }
 
-<section class="app-card p-4 d-flex flex-column gap-1" aria-label="Settle up coming soon">
-    <h1 class="app-page-title">Settle up</h1>
-    <p class="app-body mb-0">Coming soon</p>
+<div class="d-flex flex-column gap-1">
+    <h1 class="app-h2">Settle up</h1>
+    <p class="app-body mb-0">Who owes whom</p>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(notice))
+{
+    <div class="app-banner app-banner-ok" role="status">
+        <div class="app-banner-icon">
+            <span class="material-symbols-outlined" aria-hidden="true">check_circle</span>
+        </div>
+        <div>
+            <p class="app-banner-title">@notice</p>
+        </div>
+    </div>
+}
+
+@if (!string.IsNullOrWhiteSpace(error))
+{
+    <div class="app-banner app-banner-off" role="alert">
+        <div class="app-banner-icon">
+            <span class="material-symbols-outlined" aria-hidden="true">warning</span>
+        </div>
+        <div>
+            <p class="app-banner-title">@error</p>
+        </div>
+    </div>
+}
+
+<section class="app-balance-card" aria-label="Your balance">
+    <div class="app-balance-row">
+        <p class="app-balance-label">You owe</p>
+        <p class="app-balance-amount">@Model.YouOweText</p>
+    </div>
+    <div class="app-balance-row">
+        <p class="app-balance-label">You are owed</p>
+        <p class="app-balance-amount is-owed">@Model.OwedToYouText</p>
+    </div>
 </section>
+
+@if (Model.AllSettled)
+{
+    <section class="app-card p-4 d-flex align-items-start gap-3" aria-label="All settled up">
+        <div class="app-empty-icon flex-shrink-0">
+            <span class="material-symbols-outlined" aria-hidden="true" style="font-size: 22px;">check_circle</span>
+        </div>
+        <div class="d-flex flex-column gap-1">
+            <h2 class="app-card-title">All settled up</h2>
+            <p class="app-body mb-0">Nothing to pay right now.</p>
+        </div>
+    </section>
+}
+else
+{
+    <section class="d-flex flex-column gap-3" aria-label="Balances">
+        @foreach (var card in Model.Cards)
+        {
+            var dialogId = "receive-" + card.OtherUserId.Replace(":", "-").Replace(".", "-");
+            <article class="app-settle-card">
+                <div class="app-settle-card-top">
+                    <div class="app-settle-card-main">
+                        <span class="app-avatar @(card.YouOwe ? "app-avatar-active" : null) flex-shrink-0" aria-hidden="true">@card.Initials</span>
+                        <div class="d-flex flex-column gap-1" style="min-width: 0;">
+                            <h2 class="app-card-title">@card.Title</h2>
+                            <p class="app-label">@card.SubText</p>
+                        </div>
+                    </div>
+                    <p class="app-settle-amount @(card.YouOwe ? "is-you-owe" : "is-owed-to-you")">@card.AmountText</p>
+                </div>
+
+                @if (card.YouOwe)
+                {
+                    <p class="app-label mb-0">@card.Name marks it received after you pay.</p>
+                }
+                else
+                {
+                    keys.TryGetValue(card.OtherUserId, out var key);
+                    <form asp-action="Receive" method="post" class="m-0" data-receive-form="@dialogId">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="fromUserId" value="@card.OtherUserId" />
+                        <input type="hidden" name="key" value="@key" />
+                        <input type="hidden" name="amount" value="@card.AmountPlain" />
+                        <button type="submit" class="app-outline-button w-100" data-open-dialog="@dialogId">Mark received</button>
+                    </form>
+                    <dialog class="app-dialog" id="@dialogId" aria-labelledby="@dialogId-title">
+                        <h2 id="@dialogId-title" class="app-h2 mb-2">Payment from @card.Name</h2>
+                        <p class="app-body mb-3">How much did they pay you?</p>
+                        <form asp-action="Receive" method="post" class="d-flex flex-column gap-3">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="fromUserId" value="@card.OtherUserId" />
+                            <input type="hidden" name="key" value="@key" />
+                            <div>
+                                <label class="form-label" for="@dialogId-amount">Amount</label>
+                                <input class="form-control"
+                                       id="@dialogId-amount"
+                                       name="amount"
+                                       type="text"
+                                       inputmode="decimal"
+                                       value="@card.AmountPlain"
+                                       autocomplete="off" />
+                            </div>
+                            <div class="d-flex justify-content-end gap-2">
+                                <button type="button" class="btn btn-outline-secondary" data-close-dialog>Cancel</button>
+                                <button type="submit" class="btn btn-primary">Mark received</button>
+                            </div>
+                        </form>
+                    </dialog>
+                }
+            </article>
+        }
+    </section>
+}
+
+@if (Model.Recent.Count > 0)
+{
+    <section class="d-flex flex-column gap-2" aria-labelledby="recent-payments-heading">
+        <h2 class="app-h2" id="recent-payments-heading">Recent payments</h2>
+        <div class="app-card overflow-hidden">
+            @foreach (var row in Model.Recent)
+            {
+                var undoDialogId = "undo-" + row.PaymentId;
+                <div class="app-payment-row">
+                    <div class="app-payment-main">
+                        <p class="app-card-title mb-0 app-payment-text @(row.Undone ? "is-undone" : null)">@row.Text</p>
+                        <p class="app-label">@row.DateText</p>
+                    </div>
+                    <div class="app-payment-side">
+                        @if (row.Undone)
+                        {
+                            <span class="app-chip-undone">Undone</span>
+                        }
+                        <span class="app-card-title" style="font-variant-numeric: tabular-nums;">@row.AmountText</span>
+                        @if (row.CanUndo)
+                        {
+                            <button type="button" class="app-icon-button" data-open-dialog="@undoDialogId" aria-label="Undo payment">
+                                <span class="material-symbols-outlined" aria-hidden="true">undo</span>
+                            </button>
+                            <dialog class="app-dialog" id="@undoDialogId" aria-labelledby="@undoDialogId-title">
+                                <h2 id="@undoDialogId-title" class="app-h2 mb-2">Undo this payment?</h2>
+                                <p class="app-body mb-4">The balance will go back to what it was before.</p>
+                                <div class="d-flex justify-content-end gap-2">
+                                    <button type="button" class="btn btn-outline-secondary" data-close-dialog>Cancel</button>
+                                    <form asp-action="Undo" asp-route-paymentId="@row.PaymentId" method="post" class="m-0">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-primary">Undo</button>
+                                    </form>
+                                </div>
+                            </dialog>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </section>
+}
+
+@section Scripts {
+    <script>
+        (function () {
+            var openButtons = Array.prototype.slice.call(document.querySelectorAll('[data-open-dialog]'));
+            var closeButtons = Array.prototype.slice.call(document.querySelectorAll('[data-close-dialog]'));
+            openButtons.forEach(function (button) {
+                button.addEventListener('click', function (event) {
+                    var dialog = document.getElementById(button.getAttribute('data-open-dialog'));
+                    if (dialog && typeof dialog.showModal === 'function') {
+                        event.preventDefault();
+                        dialog.showModal();
+                    }
+                });
+            });
+            closeButtons.forEach(function (button) {
+                button.addEventListener('click', function () {
+                    var dialog = button.closest('dialog');
+                    if (dialog && typeof dialog.close === 'function') {
+                        dialog.close();
+                    }
+                });
+            });
+        })();
+    </script>
+}

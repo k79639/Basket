@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Basket.Controllers;
 
-public class HomeController(IBillService billService, IBillDraftService billDraftService, ICurrentGroup currentGroup) : Controller
+public class HomeController(IBillService billService, IBillDraftService billDraftService, ISettleService settleService, ICurrentGroup currentGroup) : Controller
 {
     public async Task<IActionResult> Index()
     {
@@ -20,10 +20,18 @@ public class HomeController(IBillService billService, IBillDraftService billDraf
         var since = DateOnly.FromDateTime(DateTime.UtcNow).AddMonths(-3);
         var bills = await billService.GetMemberBillsAsync(userId, since);
         var drafts = await billDraftService.ListDraftsAsync(userId);
+        BalanceVm? balance = null;
+        if (currentGroup.GroupId.HasValue)
+        {
+            var overview = await settleService.GetOverviewAsync(userId);
+            balance = SettlePresenter.BuildBalance(overview);
+        }
+
         var model = new MoneyTabPageVm(
             currentGroup.GroupId.HasValue,
             drafts.Select(d => DraftPresenter.BuildCard(d.BillId, d.StoreName, d.PurchasedOn, d.ItemCount)).ToList(),
-            BillPresenter.BuildMoneyTab(bills));
+            BillPresenter.BuildMoneyTab(bills),
+            balance);
         return View(model);
     }
 
