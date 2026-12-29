@@ -382,6 +382,40 @@ public class GroceryListServiceTests
         }
     }
 
+    [Fact]
+    public async Task GetOpenList_MyItemIds_OnlyForCurrentUser_EmptyListHasNone()
+    {
+        await using var fixture = await TestFixture.CreateAsync();
+        int mayaMilk;
+        int alexBananas;
+        using (var context = fixture.CreateContext(1))
+        {
+            var service = fixture.CreateService(context, 1);
+            mayaMilk = (await service.AddItemAsync("maya", "Milk", null, "Dairy")).Value;
+            alexBananas = (await service.AddItemAsync("alex", "Bananas", null, "Produce")).Value;
+        }
+
+        using (var context = fixture.CreateContext(1))
+        {
+            var mayaView = await fixture.CreateService(context, 1).GetOpenListAsync("maya");
+            Assert.Equal(new[] { mayaMilk }, mayaView.MyItemIds.OrderBy(x => x).ToArray());
+
+            var alexView = await fixture.CreateService(context, 1).GetOpenListAsync("alex");
+            Assert.Equal(new[] { alexBananas }, alexView.MyItemIds.OrderBy(x => x).ToArray());
+        }
+
+        using (var context = fixture.CreateContext(1))
+        {
+            var service = fixture.CreateService(context, 1);
+            await service.DeleteItemAsync("maya", mayaMilk);
+            await service.DeleteItemAsync("alex", alexBananas);
+            var view = await service.GetOpenListAsync("maya");
+            Assert.NotNull(view.ListId);
+            Assert.Empty(view.MyItemIds);
+        }
+    }
+
+
     private sealed class FakeCurrentGroup : ICurrentGroup
     {
         public int? GroupId { get; set; }

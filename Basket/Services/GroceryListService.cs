@@ -65,7 +65,12 @@ public sealed class GroceryListService(
             note = await LastClosedNoteAsync();
         }
 
-        return new ListView(openList.Id, layout, note);
+        var myItemIds = items
+            .Where(i => string.Equals(i.AddedByUserId, userId, StringComparison.Ordinal))
+            .Select(i => i.Id)
+            .ToList();
+
+        return new ListView(openList.Id, layout, note, myItemIds);
     }
 
     public async Task<DraftResult<int>> AddItemAsync(string userId, string? name, string? quantity, string? category)

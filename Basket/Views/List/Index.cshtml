@@ -1,0 +1,106 @@
+@model Basket.Services.ListPageVm
+@{
+    ViewData["Title"] = "List";
+}
+
+<partial name="_HomeTabs" />
+
+@if (!Model.HasHouse)
+{
+    <section class="app-card p-4 d-flex flex-column gap-1" aria-label="Lists are for housemates">
+        <h1 class="app-card-title">Lists are for housemates</h1>
+        <p class="app-body mb-0">Join a house to share a grocery list.</p>
+    </section>
+}
+else
+{
+    @if (!string.IsNullOrWhiteSpace(Model.Notice))
+    {
+        <div class="app-banner app-banner-ok" role="status">
+            <div class="app-banner-icon">
+                <span class="material-symbols-outlined" aria-hidden="true">check_circle</span>
+            </div>
+            <div>
+                <p class="app-banner-title">@Model.Notice</p>
+            </div>
+        </div>
+    }
+
+    <div class="row g-2">
+        <div class="col-6">
+            <a class="btn btn-primary w-100 d-inline-flex align-items-center justify-content-center gap-2" asp-controller="List" asp-action="New">
+                <span class="material-symbols-outlined" aria-hidden="true">add</span>
+                <span>Add item</span>
+            </a>
+        </div>
+        <div class="col-6">
+            <a class="app-outline-button w-100" href="/List/Shop">
+                <span class="material-symbols-outlined" aria-hidden="true">shopping_cart</span>
+                <span>Shop mode</span>
+            </a>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.ClosedNote))
+    {
+        <section class="app-card p-3" aria-label="Last shopping">
+            <p class="app-body mb-0">@Model.ClosedNote</p>
+        </section>
+    }
+
+    @if (Model.IsEmpty)
+    {
+        <section class="app-card p-4 d-flex flex-column gap-1" aria-label="Empty grocery list">
+            <h1 class="app-card-title">Your list is empty</h1>
+            <p class="app-body mb-0">Add what you need before the next shop.</p>
+        </section>
+    }
+    else
+    {
+        @foreach (var group in Model.Groups)
+        {
+            <section class="app-list-group" aria-label="@group.Title">
+                <div class="app-list-head">
+                    <h2 class="app-card-title mb-0">@group.Title</h2>
+                    <p class="app-list-head-count">@group.CountText</p>
+                </div>
+                <div class="app-card overflow-hidden">
+                    @foreach (var row in group.Rows)
+                    {
+                        if (row.CanEdit)
+                        {
+                            <a class="app-list-row app-list-row-link" asp-controller="List" asp-action="Edit" asp-route-id="@row.ItemId" aria-label="Edit @row.Name">
+                                <div class="app-list-row-main">
+                                    <span class="app-card-title">@row.Name</span>
+                                    <span class="app-label">@row.AddedByText</span>
+                                </div>
+                                @if (!string.IsNullOrWhiteSpace(row.QuantityText))
+                                {
+                                    <span class="app-chip app-chip-muted flex-shrink-0">@row.QuantityText</span>
+                                }
+                            </a>
+                        }
+                        else
+                        {
+                            <div class="app-list-row">
+                                <div class="app-list-row-main">
+                                    <span class="app-card-title">@row.Name</span>
+                                    <span class="app-label">@row.AddedByText</span>
+                                </div>
+                                @if (!string.IsNullOrWhiteSpace(row.QuantityText))
+                                {
+                                    <span class="app-chip app-chip-muted flex-shrink-0">@row.QuantityText</span>
+                                }
+                            </div>
+                        }
+                    }
+                </div>
+            </section>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(Model.BasketNote))
+        {
+            <p class="app-label mb-0 text-center">@Model.BasketNote</p>
+        }
+    }
+}

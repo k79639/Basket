@@ -1,9 +1,11 @@
 @{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
     var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
-    var isMoney = string.Equals(currentAction, "Index", StringComparison.OrdinalIgnoreCase);
-    var isList = string.Equals(currentAction, "List", StringComparison.OrdinalIgnoreCase);
+    var isMoney = string.Equals(currentController, "Home", StringComparison.OrdinalIgnoreCase)
+        && string.Equals(currentAction, "Index", StringComparison.OrdinalIgnoreCase);
+    var isList = string.Equals(currentController, "List", StringComparison.OrdinalIgnoreCase);
 }
 <div class="app-segmented" aria-label="Home sections">
     <a class="app-segmented-link @(isMoney ? "active" : null)" asp-controller="Home" asp-action="Index" aria-current="@(isMoney ? "page" : null)">Money</a>
-    <a class="app-segmented-link @(isList ? "active" : null)" asp-controller="Home" asp-action="List" aria-current="@(isList ? "page" : null)">List</a>
+    <a class="app-segmented-link @(isList ? "active" : null)" asp-controller="List" asp-action="Index" aria-current="@(isList ? "page" : null)">List</a>
 </div>

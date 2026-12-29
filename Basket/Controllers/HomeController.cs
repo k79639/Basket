@@ -35,11 +35,6 @@ public class HomeController(IBillService billService, IBillDraftService billDraf
         return View(model);
     }
 
-    public IActionResult List()
-    {
-        return View();
-    }
-
     [AllowAnonymous]
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult Error()

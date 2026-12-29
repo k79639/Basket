@@ -1,0 +1,174 @@
+@model Basket.Services.ListFormVm
+@{
+    ViewData["Title"] = Model.Title;
+    var nameError = Model.Errors.TryGetValue("name", out var nameMessage) ? nameMessage : null;
+    var quantityError = Model.Errors.TryGetValue("quantity", out var quantityMessage) ? quantityMessage : null;
+    var categoryError = Model.Errors.TryGetValue("category", out var categoryMessage) ? categoryMessage : null;
+}
+
+<div class="d-flex align-items-center justify-content-between gap-2">
+    <a class="app-back-link" asp-controller="List" asp-action="Index" aria-label="Back">
+        <span class="material-symbols-outlined" aria-hidden="true" style="font-size: 20px;">arrow_back</span>
+    </a>
+    <h1 class="app-h2 text-center flex-grow-1 mb-0">@Model.Title</h1>
+    <div style="width: 44px; height: 44px;" aria-hidden="true"></div>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(Model.TopError))
+{
+    <div class="app-banner app-banner-off" role="alert">
+        <div class="app-banner-icon">
+            <span class="material-symbols-outlined" aria-hidden="true">warning</span>
+        </div>
+        <div>
+            <p class="app-banner-title">@Model.TopError</p>
+        </div>
+    </div>
+}
+
+@if (!string.IsNullOrWhiteSpace(Model.Notice))
+{
+    <div class="app-banner app-banner-ok" role="status">
+        <div class="app-banner-icon">
+            <span class="material-symbols-outlined" aria-hidden="true">check_circle</span>
+        </div>
+        <div>
+            <p class="app-banner-title">@Model.Notice</p>
+        </div>
+    </div>
+}
+
+<section class="app-card p-4">
+    <form asp-action="@(Model.IsEdit ? "Edit" : "New")" asp-route-id="@(Model.IsEdit ? Model.ItemId : null)" method="post" class="d-flex flex-column gap-3">
+        @Html.AntiForgeryToken()
+
+        <div>
+            <label class="form-label" for="Name">Item name</label>
+            <input class="form-control"
+                   id="Name"
+                   name="Name"
+                   type="text"
+                   value="@Model.Name"
+                   required
+                   maxlength="100"
+                   autocomplete="off"
+                   placeholder="e.g. Greek Yogurt 750g"
+                   aria-invalid="@(nameError is null ? null : "true")"
+                   aria-describedby="@(nameError is null ? null : "name-error")"
+                   @if (!Model.IsEdit) { <text>autofocus</text> } />
+            @if (nameError is not null)
+            {
+                <p class="app-field-error" id="name-error">@nameError</p>
+            }
+        </div>
+
+        <div>
+            <label class="form-label" for="Quantity">Quantity <span class="app-label">(optional)</span></label>
+            <input class="form-control"
+                   id="Quantity"
+                   name="Quantity"
+                   type="text"
+                   value="@Model.Quantity"
+                   maxlength="30"
+                   autocomplete="off"
+                   placeholder="e.g. 2 cartons"
+                   aria-invalid="@(quantityError is null ? null : "true")"
+                   aria-describedby="@(quantityError is null ? null : "quantity-error")" />
+            @if (quantityError is not null)
+            {
+                <p class="app-field-error" id="quantity-error">@quantityError</p>
+            }
+        </div>
+
+        <div>
+            <label class="form-label" for="Category">Category</label>
+            <select class="form-select"
+                    id="Category"
+                    name="Category"
+                    required
+                    aria-invalid="@(categoryError is null ? null : "true")"
+                    aria-describedby="@(categoryError is null ? null : "category-error")">
+                @if (string.IsNullOrWhiteSpace(Model.Category))
+                {
+                    <option value="" disabled selected>Pick a category</option>
+                }
+                else
+                {
+                    <option value="" disabled>Pick a category</option>
+                }
+                @foreach (var option in Model.Categories)
+                {
+                    if (string.Equals(Model.Category, option.Value, StringComparison.Ordinal))
+                    {
+                        <option value="@option.Value" selected>@option.Text</option>
+                    }
+                    else
+                    {
+                        <option value="@option.Value">@option.Text</option>
+                    }
+                }
+            </select>
+            @if (categoryError is not null)
+            {
+                <p class="app-field-error" id="category-error">@categoryError</p>
+            }
+        </div>
+
+        <div class="d-flex flex-column gap-2 pt-2">
+            @if (Model.IsEdit)
+            {
+                <button type="submit" class="btn btn-primary w-100">Save changes</button>
+            }
+            else
+            {
+                <button type="submit" name="submitAction" value="add" class="btn btn-primary w-100">Add item</button>
+                <button type="submit" name="submitAction" value="another" class="app-outline-button w-100">Add and add another</button>
+            }
+        </div>
+    </form>
+</section>
+
+@if (Model.IsEdit)
+{
+    <button type="button" class="app-outline-danger-button w-100" data-open-dialog="delete-list-item-dialog">
+        <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+        <span>Delete item</span>
+    </button>
+
+    <dialog class="app-dialog" id="delete-list-item-dialog" aria-labelledby="delete-list-item-title">
+        <h2 id="delete-list-item-title" class="app-h2 mb-2">Remove this item?</h2>
+        <p class="app-body mb-4">This will remove the item from the list.</p>
+        <div class="d-flex justify-content-end gap-2">
+            <button type="button" class="btn btn-outline-secondary" data-close-dialog>Cancel</button>
+            <form asp-action="Delete" asp-route-id="@Model.ItemId" method="post" class="m-0">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-primary">Remove</button>
+            </form>
+        </div>
+    </dialog>
+}
+
+@section Scripts {
+    <script>
+        (function () {
+            var openButtons = Array.prototype.slice.call(document.querySelectorAll('[data-open-dialog]'));
+            var closeButtons = Array.prototype.slice.call(document.querySelectorAll('[data-close-dialog]'));
+            openButtons.forEach(function (button) {
+                button.addEventListener('click', function () {
+                    var dialog = document.getElementById(button.getAttribute('data-open-dialog'));
+                    if (dialog && typeof dialog.showModal === 'function') {
+                        dialog.showModal();
+                    }
+                });
+            });
+            closeButtons.forEach(function (button) {
+                button.addEventListener('click', function () {
+                    var dialog = button.closest('dialog');
+                    if (dialog && typeof dialog.close === 'function') {
+                        dialog.close();
+                    }
+                });
+            });
+        })();
+    </script>
+}

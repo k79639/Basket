@@ -5,7 +5,9 @@
     var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
     var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
     var isHome = string.Equals(currentController, "Home", StringComparison.OrdinalIgnoreCase)
-        && (string.Equals(currentAction, "Index", StringComparison.OrdinalIgnoreCase) || string.Equals(currentAction, "List", StringComparison.OrdinalIgnoreCase));
+        || string.Equals(currentController, "List", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(currentController, "Drafts", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(currentController, "Bills", StringComparison.OrdinalIgnoreCase);
     var isSettleUp = string.Equals(currentController, "SettleUp", StringComparison.OrdinalIgnoreCase);
     var isAdmin = string.Equals(currentController, "Admin", StringComparison.OrdinalIgnoreCase);
     var navColumns = User.IsInRole("Admin") ? "cols-3" : "cols-2";
