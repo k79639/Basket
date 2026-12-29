@@ -34,6 +34,7 @@ builder.Services.AddScoped<IBillService, BillService>();
 builder.Services.AddScoped<IBillDraftService, BillDraftService>();
 builder.Services.AddScoped<IHouseMemberService, HouseMemberService>();
 builder.Services.AddScoped<ISettleService, SettleService>();
+builder.Services.AddScoped<IGroceryListService, GroceryListService>();
 builder.Services.AddSingleton(TimeProvider.System);
 
 builder.Services.AddDataProtection()

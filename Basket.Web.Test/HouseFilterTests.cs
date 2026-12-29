@@ -21,6 +21,8 @@ public class HouseFilterTests
         Assert.Equal(new[] { 1 }, await context.BillItems.Select(x => x.Id).ToArrayAsync());
         Assert.Equal(new[] { "user-1" }, await context.ItemShares.Select(x => x.UserId).ToArrayAsync());
         Assert.Equal(new[] { 1 }, await context.Payments.Select(x => x.Id).ToArrayAsync());
+        Assert.Equal(new[] { 1 }, await context.GroceryLists.Select(x => x.Id).ToArrayAsync());
+        Assert.Equal(new[] { 1 }, await context.GroceryItems.Select(x => x.Id).ToArrayAsync());
     }
 
     [Fact]
@@ -36,6 +38,8 @@ public class HouseFilterTests
         Assert.Equal(new[] { 2 }, await context.BillItems.Select(x => x.Id).ToArrayAsync());
         Assert.Equal(new[] { "user-2" }, await context.ItemShares.Select(x => x.UserId).ToArrayAsync());
         Assert.Equal(new[] { 2 }, await context.Payments.Select(x => x.Id).ToArrayAsync());
+        Assert.Equal(new[] { 2 }, await context.GroceryLists.Select(x => x.Id).ToArrayAsync());
+        Assert.Equal(new[] { 2 }, await context.GroceryItems.Select(x => x.Id).ToArrayAsync());
     }
 
     [Fact]
@@ -51,6 +55,8 @@ public class HouseFilterTests
         Assert.Empty(await context.BillItems.ToListAsync());
         Assert.Empty(await context.ItemShares.ToListAsync());
         Assert.Empty(await context.Payments.ToListAsync());
+        Assert.Empty(await context.GroceryLists.ToListAsync());
+        Assert.Empty(await context.GroceryItems.ToListAsync());
     }
 
     [Fact]
@@ -66,6 +72,8 @@ public class HouseFilterTests
         Assert.Equal(new[] { 1, 2 }, (await context.BillItems.IgnoreQueryFilters().Select(x => x.Id).ToListAsync()).OrderBy(x => x).ToArray());
         Assert.Equal(new[] { "user-1", "user-2" }, (await context.ItemShares.IgnoreQueryFilters().Select(x => x.UserId).ToListAsync()).OrderBy(x => x).ToArray());
         Assert.Equal(new[] { 1, 2 }, (await context.Payments.IgnoreQueryFilters().Select(x => x.Id).ToListAsync()).OrderBy(x => x).ToArray());
+        Assert.Equal(new[] { 1, 2 }, (await context.GroceryLists.IgnoreQueryFilters().Select(x => x.Id).ToListAsync()).OrderBy(x => x).ToArray());
+        Assert.Equal(new[] { 1, 2 }, (await context.GroceryItems.IgnoreQueryFilters().Select(x => x.Id).ToListAsync()).OrderBy(x => x).ToArray());
     }
 
     [Fact]
@@ -176,12 +184,40 @@ public class HouseFilterTests
             var share1 = new ItemShare { BillItemId = 1, UserId = "user-1", Units = 1, ItemCents = 500, TaxCents = 65 };
             var share2 = new ItemShare { BillItemId = 2, UserId = "user-2", Units = 1, ItemCents = 300, TaxCents = 0 };
 
+            var list1 = new GroceryList { Id = 1, GroupId = 1, CreatedAt = new DateTimeOffset(2026, 1, 5, 12, 0, 0, TimeSpan.Zero) };
+            var list2 = new GroceryList { Id = 2, GroupId = 2, CreatedAt = new DateTimeOffset(2026, 1, 6, 12, 0, 0, TimeSpan.Zero) };
+
+            var gItem1 = new GroceryItem
+            {
+                Id = 1,
+                ListId = 1,
+                GroupId = 1,
+                Name = "Milk",
+                DuplicateKey = "milk",
+                Category = Basket.Core.ListCategory.Dairy,
+                AddedByUserId = "user-1",
+                AddedAt = new DateTimeOffset(2026, 1, 5, 12, 0, 0, TimeSpan.Zero)
+            };
+            var gItem2 = new GroceryItem
+            {
+                Id = 2,
+                ListId = 2,
+                GroupId = 2,
+                Name = "Bread",
+                DuplicateKey = "bread",
+                Category = Basket.Core.ListCategory.Bakery,
+                AddedByUserId = "user-2",
+                AddedAt = new DateTimeOffset(2026, 1, 6, 12, 0, 0, TimeSpan.Zero)
+            };
+
             context.Groups.AddRange(group1, group2);
             context.Users.AddRange(user1, user2);
             context.Bills.AddRange(bill1, bill2);
             context.BillMembers.AddRange(member1, member2);
             context.BillItems.AddRange(item1, item2);
             context.ItemShares.AddRange(share1, share2);
+            context.GroceryLists.AddRange(list1, list2);
+            context.GroceryItems.AddRange(gItem1, gItem2);
             context.Payments.AddRange(
                 new Payment
                 {

@@ -19,6 +19,8 @@ public class ApplicationDbContext(
     public DbSet<BillItem> BillItems => Set<BillItem>();
     public DbSet<ItemShare> ItemShares => Set<ItemShare>();
     public DbSet<Payment> Payments => Set<Payment>();
+    public DbSet<GroceryList> GroceryLists => Set<GroceryList>();
+    public DbSet<GroceryItem> GroceryItems => Set<GroceryItem>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -107,11 +109,55 @@ public class ApplicationDbContext(
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
+        builder.Entity<GroceryList>(entity =>
+        {
+            entity.HasIndex(l => l.GroupId)
+                .IsUnique()
+                .HasFilter("\"ClosedAt\" IS NULL");
+            entity.HasIndex(l => new { l.GroupId, l.CreatedAt });
+            entity.HasOne(l => l.Group)
+                .WithMany()
+                .HasForeignKey(l => l.GroupId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(l => l.ClosedByUser)
+                .WithMany()
+                .HasForeignKey(l => l.ClosedByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<GroceryItem>(entity =>
+        {
+            entity.Property(i => i.Name).IsRequired().HasMaxLength(100);
+            entity.Property(i => i.DuplicateKey).IsRequired().HasMaxLength(100);
+            entity.Property(i => i.Quantity).HasMaxLength(30);
+            entity.Property(i => i.AddedByUserId).IsRequired();
+            entity.HasIndex(i => new { i.ListId, i.DuplicateKey }).IsUnique();
+            entity.HasIndex(i => new { i.ListId, i.Category });
+            entity.HasOne(i => i.List)
+                .WithMany(l => l.Items)
+                .HasForeignKey(i => i.ListId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(i => i.Group)
+                .WithMany()
+                .HasForeignKey(i => i.GroupId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(i => i.AddedByUser)
+                .WithMany()
+                .HasForeignKey(i => i.AddedByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(i => i.CheckedByUser)
+                .WithMany()
+                .HasForeignKey(i => i.CheckedByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
         builder.Entity<Group>().HasQueryFilter(g => CurrentGroupId != null && g.Id == CurrentGroupId);
         builder.Entity<Bill>().HasQueryFilter(b => CurrentGroupId != null && b.GroupId == CurrentGroupId);
         builder.Entity<BillMember>().HasQueryFilter(m => CurrentGroupId != null && m.Bill.GroupId == CurrentGroupId);
         builder.Entity<BillItem>().HasQueryFilter(i => CurrentGroupId != null && i.Bill.GroupId == CurrentGroupId);
         builder.Entity<ItemShare>().HasQueryFilter(s => CurrentGroupId != null && s.BillItem.Bill.GroupId == CurrentGroupId);
         builder.Entity<Payment>().HasQueryFilter(p => CurrentGroupId != null && p.GroupId == CurrentGroupId);
+        builder.Entity<GroceryList>().HasQueryFilter(l => CurrentGroupId != null && l.GroupId == CurrentGroupId);
+        builder.Entity<GroceryItem>().HasQueryFilter(i => CurrentGroupId != null && i.GroupId == CurrentGroupId);
     }
 }
