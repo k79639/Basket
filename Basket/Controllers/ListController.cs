@@ -154,5 +154,95 @@ public class ListController(IGroceryListService groceryListService, ICurrentGrou
         return RedirectToAction(nameof(Index));
     }
 
+    [HttpGet("/List/Shop")]
+    public async Task<IActionResult> Shop()
+    {
+        var userId = CurrentUserId();
+        if (userId is null)
+        {
+            return Challenge();
+        }
+
+        if (currentGroup.GroupId is null)
+        {
+            return NotFound();
+        }
+
+        var view = await groceryListService.GetOpenListAsync(userId);
+        var vm = ShopPresenter.Build(view, userId);
+        ViewData["ShopError"] = TempData["ShopError"] as string;
+        return View(vm);
+    }
+
+    [HttpPost("/List/Items/{id:int}/Check")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Check(int id, bool isChecked)
+    {
+        var userId = CurrentUserId();
+        if (userId is null)
+        {
+            return Challenge();
+        }
+
+        var result = await groceryListService.SetCheckedAsync(userId, id, isChecked);
+        var fetch = string.Equals(Request.Headers["X-Requested-With"], "fetch", StringComparison.Ordinal);
+
+        if (result.Status == DraftStatus.Ok)
+        {
+            return fetch ? NoContent() : RedirectToAction(nameof(Shop));
+        }
+
+        if (result.Status == DraftStatus.NotFound)
+        {
+            if (fetch)
+            {
+                return NotFound();
+            }
+
+            TempData["ShopError"] = "The list changed. Please check it again.";
+            return RedirectToAction(nameof(Shop));
+        }
+
+        if (fetch)
+        {
+            return BadRequest();
+        }
+
+        TempData["ShopError"] = result.Error;
+        return RedirectToAction(nameof(Shop));
+    }
+
+    [HttpPost("/List/Finish")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Finish()
+    {
+        var userId = CurrentUserId();
+        if (userId is null)
+        {
+            return Challenge();
+        }
+
+        var result = await groceryListService.FinishShoppingAsync(userId);
+        if (result.Status == DraftStatus.NotFound)
+        {
+            return NotFound();
+        }
+
+        if (result.Status == DraftStatus.Invalid)
+        {
+            TempData["ShopError"] = result.Error;
+            return RedirectToAction(nameof(Shop));
+        }
+
+        var moved = result.Value;
+        TempData["ListNotice"] = moved switch
+        {
+            0 => "Shopping finished.",
+            1 => "Shopping finished. 1 item moved to the next list.",
+            _ => "Shopping finished. " + moved.ToString(System.Globalization.CultureInfo.InvariantCulture) + " items moved to the next list."
+        };
+        return RedirectToAction(nameof(Index));
+    }
+
     private string? CurrentUserId() => User.FindFirstValue(ClaimTypes.NameIdentifier);
 }

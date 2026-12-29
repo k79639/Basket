@@ -1,0 +1,135 @@
+@model Basket.Services.ShopPageVm
+@{
+    ViewData["Title"] = "Shopper mode";
+    var shopError = ViewData["ShopError"] as string;
+}
+
+<div id="shop-root" class="d-flex flex-column gap-3">
+    <div class="d-flex align-items-start justify-content-between gap-2">
+        <a class="app-back-link" asp-controller="List" asp-action="Index" aria-label="Back">
+            <span class="material-symbols-outlined" aria-hidden="true" style="font-size: 20px;">arrow_back</span>
+        </a>
+        <div class="flex-grow-1 text-center pt-1" aria-live="polite">
+            <h1 class="app-h2 mb-1">Shopper mode</h1>
+            <p class="app-label mb-0" id="shop-progress">@Model.ProgressText</p>
+        </div>
+        <a class="app-icon-button flex-shrink-0" asp-controller="List" asp-action="Shop" aria-label="Refresh list" data-shop-refresh>
+            <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
+        </a>
+    </div>
+
+    <div id="shop-message" class="@(string.IsNullOrWhiteSpace(shopError) ? "d-none" : null)">
+        @if (!string.IsNullOrWhiteSpace(shopError))
+        {
+            <div class="app-banner app-banner-off" role="alert">
+                <div class="app-banner-icon">
+                    <span class="material-symbols-outlined" aria-hidden="true">warning</span>
+                </div>
+                <div>
+                    <p class="app-banner-title">@shopError</p>
+                </div>
+            </div>
+        }
+    </div>
+
+    @if (Model.IsEmpty)
+    {
+        <section class="app-card p-4 d-flex flex-column gap-2" aria-label="Nothing on the list">
+            <h2 class="app-card-title">Nothing on the list</h2>
+            <p class="app-body mb-0">Your list is clear for now.</p>
+            <a class="app-link-button mt-1 d-inline-flex align-items-center" asp-controller="List" asp-action="Index">Back to the list</a>
+        </section>
+    }
+    else
+    {
+        <section class="d-flex flex-column gap-2" aria-label="To pick up">
+            <h2 class="app-shop-section-title">To pick up</h2>
+
+            @if (Model.ToPickUp.Count == 0 && Model.AllPicked)
+            {
+                <div class="app-banner app-banner-ok" role="status">
+                    <div class="app-banner-icon">
+                        <span class="material-symbols-outlined" aria-hidden="true">check_circle</span>
+                    </div>
+                    <div>
+                        <p class="app-banner-title">Everything is in the basket.</p>
+                    </div>
+                </div>
+            }
+            else
+            {
+                @foreach (var group in Model.ToPickUp)
+                {
+                    <div class="d-flex flex-column gap-2">
+                        <p class="app-label mb-0">@group.Title</p>
+                        <div class="app-card overflow-hidden">
+                            @foreach (var row in group.Rows)
+                            {
+                                <div class="app-shop-row">
+                                    <div class="app-shop-row-main">
+                                        <p class="app-card-title mb-0 app-shop-row-name">@row.Text</p>
+                                        <p class="app-label mb-0">@row.SubText</p>
+                                    </div>
+                                    <form asp-action="Check" asp-route-id="@row.ItemId" method="post" class="m-0" data-shop-check-form>
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="isChecked" value="true" />
+                                        <button type="submit" class="app-check-circle" aria-label="@row.AriaLabel" data-item-id="@row.ItemId">
+                                            <span class="material-symbols-outlined" aria-hidden="true" style="font-size: 20px;">check</span>
+                                        </button>
+                                    </form>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+            }
+        </section>
+
+        @if (Model.InBasket.Count > 0)
+        {
+            <section class="d-flex flex-column gap-2" aria-label="In your basket">
+                <h2 class="app-shop-section-title">In your basket</h2>
+                <div class="app-card overflow-hidden">
+                    @foreach (var row in Model.InBasket)
+                    {
+                        <div class="app-shop-row is-checked">
+                            <div class="app-shop-row-main">
+                                <p class="app-card-title mb-0 app-shop-row-name">@row.Text</p>
+                                <p class="app-label mb-0">@row.SubText</p>
+                            </div>
+                            <form asp-action="Check" asp-route-id="@row.ItemId" method="post" class="m-0" data-shop-check-form>
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="isChecked" value="false" />
+                                <button type="submit" class="app-check-circle is-checked" aria-label="@row.AriaLabel" data-item-id="@row.ItemId">
+                                    <span class="material-symbols-outlined" aria-hidden="true" style="font-size: 20px;">check</span>
+                                </button>
+                            </form>
+                        </div>
+                    }
+                </div>
+            </section>
+        }
+
+        <div style="height: calc(var(--app-action-height) - 8px);" aria-hidden="true"></div>
+
+        <div class="app-action-bar">
+            <form asp-action="Finish" method="post" class="m-0" id="shop-finish-form">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-primary w-100" id="shop-done-open" data-open-dialog="shop-finish-dialog" @(Model.CanFinish ? null : "disabled")>Done</button>
+            </form>
+        </div>
+
+        <dialog class="app-dialog" id="shop-finish-dialog" aria-labelledby="shop-finish-title">
+            <h2 id="shop-finish-title" class="app-h2 mb-2">Finish shopping?</h2>
+            <p class="app-body mb-4">@Model.FinishText</p>
+            <div class="d-flex justify-content-end gap-2">
+                <button type="button" class="btn btn-outline-secondary" data-close-dialog>Cancel</button>
+                <button type="submit" class="btn btn-primary" form="shop-finish-form">Finish</button>
+            </div>
+        </dialog>
+    }
+</div>
+
+@section Scripts {
+    <script src="~/js/shop.js" asp-append-version="true"></script>
+}
